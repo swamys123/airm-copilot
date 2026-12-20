@@ -1,4 +1,5 @@
 # Byte-compiled / optimized / DLL files
+# Alembic versioned migration scripts are source and must remain tracked.
 __pycache__/
 *.py[codz]
 *$py.class
@@ -151,6 +152,8 @@ activemq-data/
 
 # Environments
 .env
+.env.*
+!.env.example
 .envrc
 .venv
 env/

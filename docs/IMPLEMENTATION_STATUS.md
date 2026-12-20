@@ -6,7 +6,7 @@ by [REQUIREMENTS.md](REQUIREMENTS.md). Update it as work happens; it is the curr
 progress record, not a replacement for either source document.
 
 **Last updated:** 2026-12-20
-**Current implementation phase:** Phase 0 complete; Phase 1 is next.
+**Current implementation phase:** Phase 1 complete; Phase 2 is next.
 **Active implementation story:** None.
 
 ## Status and update rules
@@ -41,7 +41,7 @@ resumption or material transition in the evidence/blocker field.
 |---|---|---|---|---|
 | Project workflow — Implementation status tracking | Done | 2026-12-20 | 2026-12-20 | Tracker created and Copilot instructions updated to require status transitions. |
 | Phase 0 — Bootstrap | Done | 2026-12-20 | 2026-12-20 | `make ci` passed; Compose database became healthy and accepted connections on port 55432 because 5432 was already occupied. |
-| Phase 1 — Database, migrations, RLS | Pending | — | — | Waiting for Phase 0 gate (passed). |
+| Phase 1 — Database, migrations, RLS | Done | 2026-12-20 | 2026-12-20 | `pytest tests/integration/test_rls.py` and `make ci` passed; cross-tenant isolation and append-only audit behavior verified. |
 | Phase 2 — Corpus ingestion and hybrid retrieval | Pending | — | — | Wait for Phase 1 gate. |
 | Phase 3 — LLM gateway, redaction, call log, kill switch | Pending | — | — | Wait for Phase 2 gate. |
 | Phase 4 — Auth, tenancy, use cases, evidence, worker | Pending | — | — | Wait for Phase 3 gate. |
@@ -79,10 +79,10 @@ or in the relevant source, tests, and ADRs rather than duplicating it here.
 
 | Task | Status | Started | Completed | Verification / blocker |
 |---|---|---|---|---|
-| P1-01 — Add initial SQLAlchemy models for tenants, corpus, use cases, audit, LLM calls, and jobs | Pending | — | — | — |
-| P1-02 — Add Alembic initial migration and required PostgreSQL extensions | Pending | — | — | — |
-| P1-03 — Add tenant RLS policies, database roles/privileges, and tenant-scoped session helper | Pending | — | — | — |
-| P1-04 — Add Testcontainers integration coverage for tenant isolation and append-only audit events | Pending | — | — | — |
+| P1-01 — Add initial SQLAlchemy models for tenants, corpus, use cases, audit, LLM calls, and jobs | Done | 2026-12-20 | 2026-12-20 | Added typed async SQLAlchemy models and shared declarative base for the Phase 1 table set. |
+| P1-02 — Add Alembic initial migration and required PostgreSQL extensions | Done | 2026-12-20 | 2026-12-20 | Initial migration enables `vector`/`pg_trgm`, creates tables, indexes, generated full-text search, RLS, and roles. |
+| P1-03 — Add tenant RLS policies, database roles/privileges, and tenant-scoped session helper | Done | 2026-12-20 | 2026-12-20 | Tenant-scoped session context and shared-corpus RLS policies verified under Testcontainers PostgreSQL. |
+| P1-04 — Add Testcontainers integration coverage for tenant isolation and append-only audit events | Done | 2026-12-20 | 2026-12-20 | `tests/integration/test_rls.py` passed: cross-tenant SELECT returns only Tenant A data; audit UPDATE/DELETE are denied. |
 
 ### Phase 2 — Corpus ingestion and hybrid retrieval
 
@@ -194,3 +194,5 @@ or in the relevant source, tests, and ADRs rather than duplicating it here.
 | Date | Change |
 |---|---|
 | 2026-12-20 | Recorded the verified Phase 0 bootstrap and created this phase/task tracker. |
+| 2026-12-20 | Started Phase 1 database, migration, RLS, and integration test implementation. |
+| 2026-12-20 | Completed Phase 1; RLS integration test and full `make ci` gate passed. |

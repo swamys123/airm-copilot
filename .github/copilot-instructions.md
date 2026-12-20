@@ -44,6 +44,7 @@ Read `docs/REQUIREMENTS.md` and `docs/IMPLEMENTATION.md` before making changes. 
 - Redact PII before every external LLM or embedding call, including `[STFGM]\d{7}[A-Z]`, Singapore phone patterns, emails, and long digit runs.
 - Keep mapping data out of storage and logs. Discard redaction mappings.
 - Store no secrets in code, tests or logs; use environment variables and a secret-free `.env.example`.
+- Treat `.env` and other environment/secret files as confidential: never open, read, print, search, quote, or otherwise inspect their contents. Do not expose values in tool output, logs, or responses. Use `.env.example` for variable names and structure; commands may load the local environment for execution without displaying its contents.
 - Honor the admin and environment kill switch: a disabled kill switch state blocks every LLM call and fails safely.
 - Use only public regulatory text and synthetic data. Never introduce real customer data or former-employer material.
 
