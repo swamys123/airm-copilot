@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# AIRM Copilot local data and services
+data/corpus/*.pdf
+pgdata/
+postgres-data/

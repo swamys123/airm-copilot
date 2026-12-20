@@ -1,0 +1,85 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "airm-copilot"
+version = "0.1.0"
+description = "Decision-support copilot for AI risk management in Singapore financial institutions"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "alembic",
+  "asyncpg",
+  "fastapi>=0.115",
+  "httpx",
+  "langchain>=1.0,<2",
+  "langchain-core>=1.0,<2",
+  "langchain-google-genai>=3.0",
+  "langchain-openai>=1.0",
+  "langgraph>=1.0,<2",
+  "langgraph-checkpoint-postgres>=2.0",
+  "opentelemetry-api",
+  "opentelemetry-exporter-otlp",
+  "opentelemetry-instrumentation-fastapi",
+  "opentelemetry-instrumentation-sqlalchemy",
+  "opentelemetry-sdk",
+  "pgvector",
+  "prometheus-client",
+  "psycopg[binary,pool]>=3.2",
+  "pydantic>=2.8",
+  "pydantic-settings>=2.4",
+  "python-dotenv",
+  "python-multipart",
+  "pyjwt[crypto]",
+  "pymupdf",
+  "pyyaml",
+  "sse-starlette",
+  "sqlalchemy[asyncio]>=2.0",
+  "structlog",
+  "tenacity",
+  "uvicorn[standard]>=0.30",
+]
+
+[dependency-groups]
+dev = [
+  "hypothesis",
+  "httpx",
+  "mypy",
+  "pre-commit",
+  "pytest",
+  "pytest-asyncio",
+  "pytest-cov",
+  "respx",
+  "ruff",
+  "streamlit",
+  "testcontainers[postgres]",
+  "types-pyyaml",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/airm"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "UP"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+packages = ["airm"]
+plugins = ["pydantic.mypy"]
+
+[tool.coverage.run]
+source = ["airm"]
+branch = true

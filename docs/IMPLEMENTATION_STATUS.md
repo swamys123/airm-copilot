@@ -1,0 +1,196 @@
+# AIRM Copilot Implementation Status
+
+This tracker follows the phases, tasks, and gates in
+[IMPLEMENTATION.md](IMPLEMENTATION.md), with scope and acceptance criteria governed
+by [REQUIREMENTS.md](REQUIREMENTS.md). Update it as work happens; it is the current
+progress record, not a replacement for either source document.
+
+**Last updated:** 2026-12-20
+**Current implementation phase:** Phase 0 complete; Phase 1 is next.
+**Active implementation story:** None.
+
+## Status and update rules
+
+Use only these task and story statuses:
+
+- **Pending** — not started.
+- **In Progress** — actively being worked on.
+- **Blocked** — cannot proceed; add the reason and any needed action.
+- **Done** — implemented and verified against its acceptance criteria.
+
+When taking up a story or task:
+
+1. Before editing implementation files, change its status to **In Progress** and
+   fill in its **Started** date. Change its parent phase/story status at the same
+   time. Do not mark future tasks In Progress merely because they are listed next.
+2. Keep the tracker current when work changes scope, reaches a blocker, or resumes.
+   Record a concise blocker and next action rather than silently leaving work active.
+3. Change a task and its parent story to **Done** only after its tests and applicable
+   phase gate pass. Add the completion date and concise verification evidence.
+4. If a phase gate fails, keep that phase In Progress (or Blocked when unable to
+   proceed), record the failing check, and do not start the next phase.
+5. Update **Last updated** whenever changing statuses, dates, evidence, or blockers.
+
+Status changes should be included in the same change set as the work they describe.
+For recurring work, preserve the original Started date when resuming and note the
+resumption or material transition in the evidence/blocker field.
+
+## Story / phase overview
+
+| Story | Status | Started | Completed | Gate / notes |
+|---|---|---|---|---|
+| Project workflow — Implementation status tracking | Done | 2026-12-20 | 2026-12-20 | Tracker created and Copilot instructions updated to require status transitions. |
+| Phase 0 — Bootstrap | Done | 2026-12-20 | 2026-12-20 | `make ci` passed; Compose database became healthy and accepted connections on port 55432 because 5432 was already occupied. |
+| Phase 1 — Database, migrations, RLS | Pending | — | — | Waiting for Phase 0 gate (passed). |
+| Phase 2 — Corpus ingestion and hybrid retrieval | Pending | — | — | Wait for Phase 1 gate. |
+| Phase 3 — LLM gateway, redaction, call log, kill switch | Pending | — | — | Wait for Phase 2 gate. |
+| Phase 4 — Auth, tenancy, use cases, evidence, worker | Pending | — | — | Wait for Phase 3 gate. |
+| Phase 5 — Assessment graph: intake, identification, routing, basic path | Pending | — | — | Wait for Phase 4 gate. |
+| Phase 6 — Materiality fan-out and deterministic matrix | Pending | — | — | Wait for Phase 5 gate. |
+| Phase 7 — Controls, evidence gaps, residual, verification loop | Pending | — | — | Wait for Phase 6 gate. |
+| Phase 8 — Human review, inventory, reports | Pending | — | — | Wait for Phase 7 gate. |
+| Phase 9 — Guidelines Q&A agent | Pending | — | — | Wait for Phase 8 gate. |
+| Phase 10 — Observability and evals in CI | Pending | — | — | Wait for Phase 9 gate. |
+| Phase 11 — Reviewer console, packaging, docs | Pending | — | — | Wait for Phase 10 gate. |
+| Phase 12 — Stretch features | Pending | — | — | Start only after MVP gates pass; choose work in the order in `IMPLEMENTATION.md`. |
+
+## Story and task details
+
+Task IDs are stable references for status updates. A task inherits its phase's
+acceptance criteria and gate from `IMPLEMENTATION.md`; keep detailed design there
+or in the relevant source, tests, and ADRs rather than duplicating it here.
+
+### Project workflow — Implementation status tracking
+
+| Task | Status | Started | Completed | Verification / notes |
+|---|---|---|---|---|
+| OPS-01 — Create the implementation status tracker and require status updates in Copilot instructions | Done | 2026-12-20 | 2026-12-20 | Reviewed all implementation phases/tasks; `git diff --check` passed. |
+
+### Phase 0 — Bootstrap
+
+| Task | Status | Started | Completed | Verification / notes |
+|---|---|---|---|---|
+| P0-01 — Create project skeleton, packaging, Makefile, lint/type configuration, and pre-commit hooks | Done | 2026-12-20 | 2026-12-20 | `uv sync --locked --all-groups`; Ruff, mypy strict, and pre-commit checks passed. |
+| P0-02 — Add PostgreSQL pgvector Compose service and health check | Done | 2026-12-20 | 2026-12-20 | `docker compose config --quiet`; service healthy and `pg_isready` succeeded on host port 55432. |
+| P0-03 — Add CI workflow for lint, type-check, tests, and fake-provider eval | Done | 2026-12-20 | 2026-12-20 | Workflow includes a pgvector service and secret scanning; local `make ci` passed. |
+| P0-04 — Add `/health`, structured JSON logging, settings, and health smoke test | Done | 2026-12-20 | 2026-12-20 | Health smoke test passed; mypy strict passed. |
+
+### Phase 1 — Database, migrations, RLS
+
+| Task | Status | Started | Completed | Verification / blocker |
+|---|---|---|---|---|
+| P1-01 — Add initial SQLAlchemy models for tenants, corpus, use cases, audit, LLM calls, and jobs | Pending | — | — | — |
+| P1-02 — Add Alembic initial migration and required PostgreSQL extensions | Pending | — | — | — |
+| P1-03 — Add tenant RLS policies, database roles/privileges, and tenant-scoped session helper | Pending | — | — | — |
+| P1-04 — Add Testcontainers integration coverage for tenant isolation and append-only audit events | Pending | — | — | — |
+
+### Phase 2 — Corpus ingestion and hybrid retrieval
+
+| Task | Status | Started | Completed | Verification / blocker |
+|---|---|---|---|---|
+| P2-01 — Fetch the official PDF and write a version/hash provenance manifest without silent overwrite | Pending | — | — | — |
+| P2-02 — Parse headings, paragraphs, sub-items, footnotes, pages, and paragraph relationships | Pending | — | — | — |
+| P2-03 — Add corpus schema and paragraph-aware chunk persistence | Pending | — | — | — |
+| P2-04 — Implement cosine and full-text retrieval fused with RRF and reference-aware ordering | Pending | — | — | — |
+| P2-05 — Add deterministic test embeddings and corpus loading/versioning | Pending | — | — | — |
+| P2-06 — Add parser, golden-corpus, and retrieval tests/evaluation queries | Pending | — | — | — |
+
+### Phase 3 — LLM gateway, redaction, call log, kill switch
+
+| Task | Status | Started | Completed | Verification / blocker |
+|---|---|---|---|---|
+| P3-01 — Implement and test PII redaction before external model calls | Pending | — | — | — |
+| P3-02 — Add provider adapters and deterministic fake provider modes | Pending | — | — | — |
+| P3-03 — Implement gateway controls: redaction, bounded retries/timeouts, circuit breaker, call logging, metrics, and spans | Pending | — | — | — |
+| P3-04 — Enforce environment and tenant kill switches; prove disabled calls fail safely | Pending | — | — | — |
+
+### Phase 4 — Auth, tenancy, use cases, evidence, worker
+
+| Task | Status | Started | Completed | Verification / blocker |
+|---|---|---|---|---|
+| P4-01 — Add JWT verification, tenant context, role dependencies, and dev-only demo tokens | Pending | — | — | — |
+| P4-02 — Implement tenant-scoped use-case CRUD, immutable versions, validation, and audit events | Pending | — | — | — |
+| P4-03 — Add evidence upload validation, storage, and processing-job status | Pending | — | — | — |
+| P4-04 — Implement Postgres worker with bounded retries and prove evidence indexing and cross-tenant isolation | Pending | — | — | — |
+
+### Phase 5 — Assessment graph: intake, identification, routing, basic path
+
+| Task | Status | Started | Completed | Verification / blocker |
+|---|---|---|---|---|
+| P5-01 — Define typed assessment state and durable-checkpointer runtime lifecycle | Pending | — | — | — |
+| P5-02 — Implement intake, AI identification, applicability routing, and basic checklist nodes | Pending | — | — | — |
+| P5-03 — Add versioned prompts and deterministic reference retrieval for identification and routing | Pending | — | — | — |
+| P5-04 — Add assessment start/status endpoints and graph progress streaming | Pending | — | — | — |
+| P5-05 — Verify golden identification/routing cases and the Phase 5 gate | Pending | — | — | — |
+
+### Phase 6 — Materiality fan-out and deterministic matrix
+
+| Task | Status | Started | Completed | Verification / blocker |
+|---|---|---|---|---|
+| P6-01 — Add versioned methodology configuration and deterministic inherent-tier calculation | Pending | — | — | — |
+| P6-02 — Implement three parallel dimension-scoring branches with LangGraph `Send` and aggregation | Pending | — | — | — |
+| P6-03 — Add monotonicity, branch completeness/order, and expected-tier tests | Pending | — | — | — |
+
+### Phase 7 — Controls, evidence gaps, residual, verification loop
+
+| Task | Status | Started | Completed | Verification / blocker |
+|---|---|---|---|---|
+| P7-01 — Add and validate the versioned controls catalog against the corpus | Pending | — | — | — |
+| P7-02 — Implement deterministic control selection and parallel control tailoring | Pending | — | — | — |
+| P7-03 — Index/search tenant evidence and enforce evidence-backed gap statuses and quotes | Pending | — | — | — |
+| P7-04 — Implement deterministic residual tier, critical gaps, and readiness rules | Pending | — | — | — |
+| P7-05 — Add citation/evidence verification, bounded targeted retries, and prompt-injection tests | Pending | — | — | — |
+
+### Phase 8 — Human review, inventory, reports
+
+| Task | Status | Started | Completed | Verification / blocker |
+|---|---|---|---|---|
+| P8-01 — Add idempotent review-task creation and interrupt/resume flow | Pending | — | — | — |
+| P8-02 — Implement reviewer queue/packet/decision endpoints, authorization, self-approval prevention, and audit | Pending | — | — | — |
+| P8-03 — Write append-only versioned inventory records and decommissioning updates | Pending | — | — | — |
+| P8-04 — Generate cited Markdown/JSON reports and deterministic basic-path review sampling | Pending | — | — | — |
+| P8-05 — Verify restart-during-review/resume, authorization, and end-to-end inventory flow | Pending | — | — | — |
+
+### Phase 9 — Guidelines Q&A agent
+
+| Task | Status | Started | Completed | Verification / blocker |
+|---|---|---|---|---|
+| P9-01 — Implement tenant-scoped read-only guideline and paragraph tools | Pending | — | — | — |
+| P9-02 — Add `create_agent` Q&A agent with role-based tool allow-list and grounded-answer prompt | Pending | — | — | — |
+| P9-03 — Add bounded tenant-scoped session memory and Q&A endpoint | Pending | — | — | — |
+| P9-04 — Verify tool restrictions, citations, not-found fallback, and Q&A evaluation gate | Pending | — | — | — |
+
+### Phase 10 — Observability and evals in CI
+
+| Task | Status | Started | Completed | Verification / blocker |
+|---|---|---|---|---|
+| P10-01 — Instrument API, graph, model, database, and worker traces and metrics | Pending | — | — | — |
+| P10-02 — Add opt-in observability Compose profile and provisioned dashboards | Pending | — | — | — |
+| P10-03 — Implement golden-eval runner, metrics, timestamped reports, and regression baseline | Pending | — | — | — |
+| P10-04 — Integrate fake-provider evals into CI and document the live-eval workflow | Pending | — | — | — |
+
+### Phase 11 — Reviewer console, packaging, docs
+
+| Task | Status | Started | Completed | Verification / blocker |
+|---|---|---|---|---|
+| P11-01 — Build the Streamlit submission, evidence, progress, review, citation, and inventory workflows | Pending | — | — | — |
+| P11-02 — Package database, API, worker, and console in Docker Compose | Pending | — | — | — |
+| P11-03 — Seed two tenants, demo users, golden cases, and the AIRM Copilot self-assessment | Pending | — | — | — |
+| P11-04 — Complete architecture/demo documentation and verify the clean-clone MVP gate | Pending | — | — | — |
+
+### Phase 12 — Stretch features
+
+| Task | Status | Started | Completed | Verification / blocker |
+|---|---|---|---|---|
+| P12-01 — Add transactional Kafka outbox, consumer, DLQ/replay, and integration tests | Pending | — | — | — |
+| P12-02 — Add event-triggered reassessment graph for material changes | Pending | — | — | — |
+| P12-03 — Add manifest-driven additional regulatory corpora | Pending | — | — | — |
+| P12-04 — Expose read-only inventory and guideline search through an MCP server | Pending | — | — | — |
+| P12-05 — Replace the dev token flow with Keycloak OIDC | Pending | — | — | — |
+| P12-06 — Replace the Streamlit console with a React console | Pending | — | — | — |
+
+## Status update history
+
+| Date | Change |
+|---|---|
+| 2026-12-20 | Recorded the verified Phase 0 bootstrap and created this phase/task tracker. |

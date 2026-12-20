@@ -59,6 +59,7 @@ Read `docs/REQUIREMENTS.md` and `docs/IMPLEMENTATION.md` before making changes. 
 ## Workflow
 
 - Work one phase at a time from `docs/IMPLEMENTATION.md` §6; stop at each phase gate and do not start the next phase until it passes.
+- Keep `docs/IMPLEMENTATION_STATUS.md` current for every implementation story and task. Before starting work, set the task and parent story/phase to `In Progress` and record the start date. Update it when work progresses, blocks, resumes, or completes; mark work `Done` only after its tests and applicable gate pass, and include completion date and verification evidence. Do not start a later phase while the current phase gate is failing.
 - Make small commits with conventional commit messages and cite requirement IDs.
 - Record every non-obvious architecture or policy decision as an ADR in `docs/adr/NNNN-title.md`.
 - Update directly related docs when behaviour or decisions change.
