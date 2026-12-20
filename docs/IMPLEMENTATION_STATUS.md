@@ -42,7 +42,7 @@ resumption or material transition in the evidence/blocker field.
 | Project workflow — Implementation status tracking | Done | 2026-12-20 | 2026-12-20 | Tracker created and Copilot instructions updated to require status transitions. |
 | Phase 0 — Bootstrap | Done | 2026-12-20 | 2026-12-20 | `make ci` passed; Compose database became healthy and accepted connections on port 55432 because 5432 was already occupied. |
 | Phase 1 — Database, migrations, RLS | Done | 2026-12-20 | 2026-12-20 | `pytest tests/integration/test_rls.py` and `make ci` passed; cross-tenant isolation and append-only audit behavior verified. |
-| Phase 2 — Corpus ingestion and hybrid retrieval | Pending | — | — | Wait for Phase 1 gate. |
+| Phase 2 — Corpus ingestion and hybrid retrieval | Blocked | 2026-12-20 | — | The real PDF golden structure passes. P2-06 still requires a recorded live embedding Recall@5 result. |
 | Phase 3 — LLM gateway, redaction, call log, kill switch | Pending | — | — | Wait for Phase 2 gate. |
 | Phase 4 — Auth, tenancy, use cases, evidence, worker | Pending | — | — | Wait for Phase 3 gate. |
 | Phase 5 — Assessment graph: intake, identification, routing, basic path | Pending | — | — | Wait for Phase 4 gate. |
@@ -88,12 +88,12 @@ or in the relevant source, tests, and ADRs rather than duplicating it here.
 
 | Task | Status | Started | Completed | Verification / blocker |
 |---|---|---|---|---|
-| P2-01 — Fetch the official PDF and write a version/hash provenance manifest without silent overwrite | Pending | — | — | — |
-| P2-02 — Parse headings, paragraphs, sub-items, footnotes, pages, and paragraph relationships | Pending | — | — | — |
-| P2-03 — Add corpus schema and paragraph-aware chunk persistence | Pending | — | — | — |
-| P2-04 — Implement cosine and full-text retrieval fused with RRF and reference-aware ordering | Pending | — | — | — |
-| P2-05 — Add deterministic test embeddings and corpus loading/versioning | Pending | — | — | — |
-| P2-06 — Add parser, golden-corpus, and retrieval tests/evaluation queries | Pending | — | — | — |
+| P2-01 — Fetch the official PDF and write a version/hash provenance manifest without silent overwrite | Done | 2026-12-20 | 2026-12-20 | `pytest tests/unit/test_fetch_corpus.py` passed (2 tests); Ruff lint/format passed. |
+| P2-02 — Parse headings, paragraphs, sub-items, footnotes, pages, and paragraph relationships | Done | 2026-12-20 | 2026-12-20 | Synthetic PyMuPDF fixture passed; the real PDF test passes with 213 chunks, 65 top-level paragraphs, 4.12(a)-(c), and 5.19(a)-(f). |
+| P2-03 — Add corpus schema and paragraph-aware chunk persistence | Done | 2026-12-20 | 2026-12-20 | Existing Phase 1 schema verified and paragraph chunker plus PostgreSQL upsert store added. |
+| P2-04 — Implement cosine and full-text retrieval fused with RRF and reference-aware ordering | Done | 2026-12-20 | 2026-12-20 | RRF k=60, PostgreSQL hybrid SQL, and paragraph reference extraction/boosting implemented; unit tests pass. |
+| P2-05 — Add deterministic test embeddings and corpus loading/versioning | Done | 2026-12-20 | 2026-12-20 | Fake 768-dim normalized embeddings and batch corpus loader implemented; focused tests pass. |
+| P2-06 — Add parser, golden-corpus, and retrieval tests/evaluation queries | Blocked | 2026-12-20 | — | The real PDF golden test passes; synthetic parser/RRF tests and 30-query eval set pass. Gemini live embedding probe succeeded, but live Recall@5 is not yet measured and recorded. Next action: run the 30-query live evaluation with the loaded official corpus. |
 
 ### Phase 3 — LLM gateway, redaction, call log, kill switch
 
@@ -196,3 +196,13 @@ or in the relevant source, tests, and ADRs rather than duplicating it here.
 | 2026-12-20 | Recorded the verified Phase 0 bootstrap and created this phase/task tracker. |
 | 2026-12-20 | Started Phase 1 database, migration, RLS, and integration test implementation. |
 | 2026-12-20 | Completed Phase 1; RLS integration test and full `make ci` gate passed. |
+| 2026-12-20 | Started Phase 2 corpus ingestion and retrieval, beginning with P2-01 provenance-safe fetching. |
+| 2026-12-20 | Completed P2-01 fetch/provenance implementation; 2 unit tests and Ruff checks passed. |
+| 2026-12-20 | Completed P2-02 PyMuPDF parser implementation and synthetic parser test. |
+| 2026-12-20 | Completed P2-03 chunking and corpus/chunk upsert implementation. |
+| 2026-12-20 | Completed P2-04 RRF and reference-aware retrieval implementation. |
+| 2026-12-20 | Completed P2-05 fake/Gemini embedding providers and batch corpus loader. |
+| 2026-12-20 | Added P2-06 synthetic golden/eval coverage and 30-query retrieval set. Phase 2 is blocked by the absent official PDF/live embedding evidence. |
+| 2026-12-20 | Re-verified `.env` provider configuration without exposing values: OpenRouter key/model and Gemini key/model are configured. A live Gemini embedding call succeeded (3072 dimensions). Phase 2 remains blocked on the official PDF/live Recall@5 evidence. |
+| 2026-12-20 | Checked the supplied MAS PDF. Its header and metadata are valid (30 A4 pages), but every text stream fails zlib decompression and the parser extracts zero chunks. Updated the real-PDF golden test to discover PDFs from `data/corpus/`. |
+| 2026-12-20 | Replaced the unusable PDF. Verified the current 30-page PDF: real golden test passes with 213 chunks, exactly 65 top-level paragraphs, and required 4.12/5.19 children. Full `make ci` passes. Live Recall@5 remains to be recorded. |
