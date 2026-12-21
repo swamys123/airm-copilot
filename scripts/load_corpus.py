@@ -30,17 +30,21 @@ async def load_corpus(pdf_path: Path, manifest_path: Path, batch_size: int = 32)
         provider = GeminiEmbeddingProvider(
             api_key=settings.gemini_api_key.get_secret_value(),
             model=settings.gemini_embedding_model,
+            dimension=settings.embedding_dim,
         )
     else:
         provider = FakeEmbeddingProvider(settings.embedding_dim)
     embedded_chunks = []
-    for chunk_batch in batches(chunks, batch_size):
+    chunk_batches = list(batches(chunks, batch_size))
+    for batch_index, chunk_batch in enumerate(chunk_batches):
         texts = [chunk.full_text for chunk in chunk_batch]
         embeddings = provider.embed(texts)
         embedded_chunks.extend(
             replace(chunk, embedding=embedding)
             for chunk, embedding in zip(chunk_batch, embeddings, strict=True)
         )
+        if batch_index < len(chunk_batches) - 1:
+            await asyncio.sleep(65)
 
     engine = create_async_engine(settings.database_url)
     factory = create_session_factory(engine)
@@ -65,7 +69,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--pdf",
         type=Path,
-        default=Path("data/corpus/mas_ai_risk_management_guidelines.pdf"),
+        default=Path("data/corpus/Guidelines on Artificial Intelligence Risk Management.pdf"),
     )
     parser.add_argument(
         "--manifest",

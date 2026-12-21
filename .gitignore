@@ -229,3 +229,6 @@ __marimo__/
 data/corpus/*.pdf
 pgdata/
 postgres-data/
+
+# Generated live and offline evaluation reports
+eval/reports/

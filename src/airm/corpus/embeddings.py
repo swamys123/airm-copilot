@@ -29,16 +29,25 @@ class FakeEmbeddingProvider:
 
 
 class GeminiEmbeddingProvider:
-    def __init__(self, *, api_key: str, model: str) -> None:
+    def __init__(
+        self,
+        *,
+        api_key: str,
+        model: str,
+        dimension: int = 768,
+    ) -> None:
         if not api_key:
             raise ValueError("Gemini API key is required")
         if not model:
             raise ValueError("Gemini embedding model is required")
+        if dimension <= 0:
+            raise ValueError("Embedding dimension must be positive")
         from langchain_google_genai import GoogleGenerativeAIEmbeddings
 
         self._provider = GoogleGenerativeAIEmbeddings(
             model=model,
             google_api_key=api_key,
+            output_dimensionality=dimension,
         )
 
     def embed(self, texts: list[str]) -> list[list[float]]:

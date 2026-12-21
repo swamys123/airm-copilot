@@ -14,7 +14,7 @@ DEFAULT_URL = (
     "https://www.mas.gov.sg/-/media/mas-media-library/publications/guidelines/"
     "mas-guidelines-on-artificial-intelligence-risk-management.pdf"
 )
-DEFAULT_OUTPUT = Path("data/corpus/mas_ai_risk_management_guidelines.pdf")
+DEFAULT_OUTPUT = Path("data/corpus/Guidelines on Artificial Intelligence Risk Management.pdf")
 DEFAULT_MANIFEST = Path("data/corpus/manifest.json")
 
 

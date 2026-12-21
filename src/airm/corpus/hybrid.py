@@ -53,22 +53,40 @@ HYBRID_SEARCH_SQL = text(
     ),
     f AS (
         SELECT c.id, row_number() OVER (
-            ORDER BY ts_rank_cd(c.tsv, q.tsq) DESC
+            ORDER BY ts_rank_cd(
+                to_tsvector('english', coalesce(c.full_text, c.text)),
+                q.tsq
+            ) DESC
         ) AS r
         FROM guideline_chunks c, q
         WHERE c.corpus_id = :corpus_id
           AND c.tenant_id IS NULL
-          AND c.tsv @@ q.tsq
-        ORDER BY ts_rank_cd(c.tsv, q.tsq) DESC
+          AND to_tsvector('english', coalesce(c.full_text, c.text)) @@ q.tsq
+        ORDER BY ts_rank_cd(
+            to_tsvector('english', coalesce(c.full_text, c.text)),
+            q.tsq
+        ) DESC
+        LIMIT :candidates
+    ),
+    g AS (
+        SELECT id, row_number() OVER (
+            ORDER BY similarity(coalesce(full_text, text), :qtext) DESC
+        ) AS r
+        FROM guideline_chunks
+        WHERE corpus_id = :corpus_id
+          AND tenant_id IS NULL
+        ORDER BY similarity(coalesce(full_text, text), :qtext) DESC
         LIMIT :candidates
     )
     SELECT c.id, c.para_ref, c.parent_ref, c.section, c.kind, c.text,
            COALESCE(1.0 / (60 + v.r), 0)
-           + COALESCE(1.0 / (60 + f.r), 0) AS rrf
+           + COALESCE(1.0 / (60 + f.r), 0)
+           + COALESCE(1.0 / (60 + g.r), 0) AS rrf
     FROM guideline_chunks c
     LEFT JOIN v ON v.id = c.id
     LEFT JOIN f ON f.id = c.id
-    WHERE v.id IS NOT NULL OR f.id IS NOT NULL
+    LEFT JOIN g ON g.id = c.id
+    WHERE v.id IS NOT NULL OR f.id IS NOT NULL OR g.id IS NOT NULL
     ORDER BY rrf DESC
     LIMIT :k
     """
