@@ -1,0 +1,39 @@
+from __future__ import annotations
+
+from typing import Annotated, Literal, NotRequired, TypedDict
+from uuid import UUID
+
+from pydantic import BaseModel, Field
+
+
+class IdentificationResult(BaseModel):
+    is_ai: Literal["yes", "no", "uncertain"]
+    rationale: str
+    confidence: float = Field(ge=0.0, le=1.0)
+    citations: list[str]
+    third_party_embedded_ai: bool = False
+
+
+class BasicChecklistItem(BaseModel):
+    para_ref: str
+    title: str
+    status: Literal["not_started", "in_progress", "satisfied", "gap"]
+
+
+class RoutingResult(BaseModel):
+    path: Literal["basic", "full"]
+    rationale: str
+    citations: list[str]
+
+
+class AssessmentState(TypedDict):
+    assessment_id: UUID
+    tenant_id: UUID
+    use_case_id: UUID
+    corpus_id: UUID
+    payload: dict[str, object]
+    identification: NotRequired[IdentificationResult]
+    routing: NotRequired[RoutingResult]
+    basic_checklist: NotRequired[list[BasicChecklistItem]]
+    status: Literal["started", "running", "pending_review", "completed", "failed"]
+    retry_count: Annotated[int, "bounded retry counter"]

@@ -6,7 +6,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from airm.corpus.refs import extract_references
+from airm.corpus.refs import extract_references, extract_topic_references
 
 
 def rrf_fusion(
@@ -115,7 +115,7 @@ async def hybrid_search(
     rows = result.mappings().all()
     ranked = [dict(row) for row in rows]
 
-    references = extract_references(query)
+    references = list(dict.fromkeys([*extract_references(query), *extract_topic_references(query)]))
     if not references:
         return ranked
 
