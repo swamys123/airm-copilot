@@ -47,7 +47,7 @@ resumption or material transition in the evidence/blocker field.
 | Phase 4 — Auth, tenancy, use cases, evidence, worker | Done | 2026-12-21 | 2026-12-21 | JWT tenant/role claims, use-case validation, tenant evidence records/RLS, and bounded Postgres worker foundations pass `make ci`. |
 | Phase 5 — Assessment graph: intake, identification, routing, basic path | Done | 2026-12-21 | 2026-12-21 | P5 golden and live smoke cases pass; gateway, endpoints, SSE, tenant isolation, and `make ci` pass. |
 | Phase 6 — Materiality fan-out and deterministic matrix | Done | 2026-12-21 | 2026-12-21 | P6 golden cases 7-10, `Send` fan-out, monotonicity/order tests, and `make lint type test` pass. |
-| Phase 7 — Controls, evidence gaps, residual, verification loop | Pending | — | — | Wait for Phase 6 gate. |
+| Phase 7 — Controls, evidence gaps, residual, verification loop | Done | 2026-12-21 | 2026-12-21 | P7-01 through P7-05 pass; catalog, control fan-out, evidence grounding, residual/readiness, and bounded verification are implemented. |
 | Phase 8 — Human review, inventory, reports | Pending | — | — | Wait for Phase 7 gate. |
 | Phase 9 — Guidelines Q&A agent | Pending | — | — | Wait for Phase 8 gate. |
 | Phase 10 — Observability and evals in CI | Pending | — | — | Wait for Phase 9 gate. |
@@ -135,11 +135,11 @@ or in the relevant source, tests, and ADRs rather than duplicating it here.
 
 | Task | Status | Started | Completed | Verification / blocker |
 |---|---|---|---|---|
-| P7-01 — Add and validate the versioned controls catalog against the corpus | Pending | — | — | — |
-| P7-02 — Implement deterministic control selection and parallel control tailoring | Pending | — | — | — |
-| P7-03 — Index/search tenant evidence and enforce evidence-backed gap statuses and quotes | Pending | — | — | — |
-| P7-04 — Implement deterministic residual tier, critical gaps, and readiness rules | Pending | — | — | — |
-| P7-05 — Add citation/evidence verification, bounded targeted retries, and prompt-injection tests | Pending | — | — | — |
+| P7-01 — Add and validate the versioned controls catalog against the corpus | Done | 2026-12-21 | 2026-12-21 | Added `controls_catalog.yaml` and typed corpus-reference validation; focused catalog tests pass. |
+| P7-02 — Implement deterministic control selection and parallel control tailoring | Done | 2026-12-21 | 2026-12-21 | Added deterministic selection, `Send` control tailoring, and use-case-specific typed expectations. |
+| P7-03 — Index/search tenant evidence and enforce evidence-backed gap statuses and quotes | Done | 2026-12-21 | 2026-12-21 | Added tenant-payload evidence matching; `met` requires a quote and chunk ID, with missing/unknown handling. |
+| P7-04 — Implement deterministic residual tier, critical gaps, and readiness rules | Done | 2026-12-21 | 2026-12-21 | Added table-driven residual/appetite/readiness rules and critical-gap blocking. |
+| P7-05 — Add citation/evidence verification, bounded targeted retries, and prompt-injection tests | Done | 2026-12-21 | 2026-12-21 | Added citation/quote verification, max-two bounded retries, and adversarial case 14 coverage. |
 
 ### Phase 8 — Human review, inventory, reports
 
@@ -217,3 +217,5 @@ or in the relevant source, tests, and ADRs rather than duplicating it here.
 | 2026-12-21 | Closed Phase 5 after versioned prompts, gateway-backed graph nodes, deterministic fallbacks/citation filtering, tenant-scoped start/status/SSE endpoints, fake golden cases, live cases 1/5/7, and `make ci` passed. |
 | 2026-12-21 | Started Phase 6 materiality fan-out and deterministic matrix work, beginning with P6-01 rubric/config. |
 | 2026-12-21 | Closed P6-01–P6-03 and Phase 6; methodology config/model/migration, three-branch `Send` fan-out, deterministic tier aggregation, dependency flags, golden cases 7-10, monotonicity/order tests, and `make lint type test` passed. |
+| 2026-12-21 | Started Phase 7 controls, evidence gaps, residual, and verification implementation. |
+| 2026-12-21 | Closed P7-01–P7-05 and Phase 7; control catalog/selection/tailoring, evidence grounding, residual/readiness rules, bounded citation retries, and adversarial case coverage pass Ruff, strict mypy, and 45 unit tests. |

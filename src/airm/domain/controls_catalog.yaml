@@ -1,0 +1,61 @@
+version: "1.0.0"
+controls:
+  - area: contingency_plans
+    para_refs: ["5.3"]
+    predicates: ["high"]
+    minimum_tier: HIGH
+    critical_gap: "high"
+  - area: data_management
+    para_refs: ["5.4(a)", "5.4(b)", "5.4(c)", "5.4(d)", "5.4(e)", "5.4(f)", "5.4(g)"]
+    predicates: ["uses_data"]
+    minimum_tier: LOW
+  - area: transparency_explainability
+    para_refs: ["5.5", "5.6"]
+    predicates: ["customer_facing", "regulated_decision"]
+    minimum_tier: MEDIUM
+  - area: fairness
+    para_refs: ["5.7", "5.8"]
+    predicates: ["affects_individual_access"]
+    minimum_tier: MEDIUM
+  - area: human_oversight
+    para_refs: ["5.9(a)", "5.9(b)", "5.9(c)", "5.9(d)"]
+    predicates: ["reliance", "agent"]
+    minimum_tier: LOW
+    critical_gap: "agent_or_high"
+  - area: third_party_ai
+    para_refs: ["5.10", "5.11(a)", "5.11(b)", "5.11(c)", "5.11(d)", "5.11(e)", "5.11(f)", "5.11(g)", "5.11(h)"]
+    predicates: ["third_party"]
+    minimum_tier: LOW
+  - area: selection
+    para_refs: ["5.12", "5.13"]
+    predicates: ["model_selection"]
+    minimum_tier: MEDIUM
+  - area: evaluation_testing
+    para_refs: ["5.14", "5.15", "fn:46"]
+    predicates: ["always"]
+    minimum_tier: LOW
+  - area: technology_cybersecurity
+    para_refs: ["5.16(a)", "5.16(b)", "5.16(c)"]
+    predicates: ["always"]
+    minimum_tier: LOW
+  - area: reproducibility_auditability
+    para_refs: ["5.17"]
+    predicates: ["always"]
+    minimum_tier: LOW
+  - area: pre_deployment_review
+    para_refs: ["5.18", "5.19", "5.20", "5.21", "5.22"]
+    predicates: ["always"]
+    minimum_tier: LOW
+    critical_gap: "high"
+  - area: post_deployment_monitoring
+    para_refs: ["5.23", "5.24"]
+    predicates: ["production", "pilot"]
+    minimum_tier: LOW
+  - area: change_management
+    para_refs: ["5.25"]
+    predicates: ["production", "pilot"]
+    minimum_tier: LOW
+  - area: decommissioning
+    para_refs: ["5.26"]
+    predicates: ["retired"]
+    minimum_tier: LOW

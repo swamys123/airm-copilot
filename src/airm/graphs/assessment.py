@@ -5,15 +5,20 @@ from typing import Any, Literal
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
+from airm.domain.controls import load_controls_catalog, select_controls
+from airm.domain.residual import calculate_residual_and_readiness
 from airm.domain.routing import identify_ai, route_assessment
 from airm.domain.rubric import calculate_inherent_tier, load_methodology
 from airm.graphs.retrieval import retrieve_assessment_references
 from airm.graphs.state import (
     AssessmentState,
     BasicChecklistItem,
+    ControlExpectation,
     DimensionScore,
+    GapFinding,
     IdentificationResult,
     RoutingResult,
+    VerificationResult,
 )
 from airm.llm.prompts import load_prompt
 
@@ -211,6 +216,210 @@ def aggregate_inherent(state: AssessmentState) -> dict[str, object]:
     }
 
 
+def _reliance_score(state: AssessmentState) -> int:
+    for score in state.get("dimension_scores", []):
+        if score.dimension == "reliance":
+            return score.score
+    return 1
+
+
+def fan_out_controls(state: AssessmentState) -> list[Send]:
+    inherent = state.get("inherent_tier")
+    if inherent is None:
+        return []
+    catalog = load_controls_catalog()
+    reliance = _reliance_score(state)
+    controls = select_controls(
+        payload=state["payload"],
+        inherent_tier=inherent,
+        reliance_score=reliance,
+        catalog=catalog,
+    )
+    return [
+        Send(
+            "tailor_control",
+            {
+                "area": control.area,
+                "para_refs": control.para_refs,
+                "payload": state["payload"],
+                "tenant_id": state["tenant_id"],
+                "assessment_id": state["assessment_id"],
+                "corpus_id": state["corpus_id"],
+                "status": state["status"],
+                "retry_count": state["retry_count"],
+            },
+        )
+        for control in controls
+    ]
+
+
+def _evidence_for_control(
+    payload: dict[str, object],
+    area: str,
+) -> list[dict[str, object]]:
+    raw = payload.get("evidence")
+    if not isinstance(raw, list):
+        return []
+    matches: list[dict[str, object]] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        item_area = str(item.get("control_area") or item.get("area") or "")
+        if item_area in {"", area}:
+            matches.append(item)
+    return matches
+
+
+def _gap_for_control(
+    *,
+    area: str,
+    payload: dict[str, object],
+    critical: bool,
+) -> GapFinding:
+    evidence = _evidence_for_control(payload, area)
+    for item in evidence:
+        quote = str(item.get("quote") or "").strip()
+        chunk_id = str(item.get("chunk_id") or "").strip()
+        if quote and chunk_id and len(quote.split()) <= 25:
+            status = str(item.get("status") or "met").lower()
+            if status == "met":
+                return GapFinding(
+                    control_area=area,
+                    status="met",
+                    quote=quote,
+                    chunk_id=chunk_id,
+                    critical=critical,
+                )
+            if status == "partial":
+                return GapFinding(
+                    control_area=area,
+                    status="partial",
+                    quote=quote,
+                    chunk_id=chunk_id,
+                    critical=critical,
+                )
+    if evidence:
+        return GapFinding(
+            control_area=area,
+            status="unknown",
+            critical=critical,
+        )
+    return GapFinding(
+        control_area=area,
+        status="missing",
+        critical=critical,
+    )
+
+
+def aggregate_residual(state: AssessmentState) -> dict[str, object]:
+    inherent = state.get("inherent_tier")
+    if inherent is None:
+        raise ValueError("residual analysis requires an inherent tier")
+    findings = state.get("gap_findings", [])
+    statuses = [finding.status for finding in findings]
+    has_critical_gap = any(finding.critical for finding in findings)
+    methodology = load_methodology()
+    residual, readiness = calculate_residual_and_readiness(
+        inherent_tier=inherent,
+        statuses=statuses,
+        has_critical_gap=has_critical_gap,
+        methodology=methodology,
+    )
+    return {
+        "residual_tier": residual,
+        "deployment_readiness": readiness,
+        "status": "pending_review",
+    }
+
+
+def verify_citations(state: AssessmentState) -> dict[str, object]:
+    catalog = load_controls_catalog()
+    allowed = {para_ref for control in catalog.controls for para_ref in control.para_refs}
+    allowed.update(
+        {
+            "1.3",
+            "2.3",
+            "2.4",
+            "2.5",
+            "4.10",
+            "4.11",
+            "4.12",
+            "4.12(a)",
+            "4.12(b)",
+            "4.12(c)",
+        }
+    )
+
+    failures: list[VerificationResult] = []
+    findings = state.get("gap_findings", [])
+    evidence_payload = state["payload"].get("evidence")
+    evidence_items = evidence_payload if isinstance(evidence_payload, list) else []
+    evidence_by_chunk = {
+        str(item.get("chunk_id")): str(item.get("quote") or "")
+        for item in evidence_items
+        if isinstance(item, dict)
+    }
+
+    for control in state.get("controls", []):
+        bad_citations = [ref for ref in control.para_refs if ref not in allowed]
+        bad_quotes: list[str] = []
+        for finding in findings:
+            if finding.control_area != control.area:
+                continue
+            if finding.status == "met" and (
+                finding.chunk_id is None
+                or finding.quote is None
+                or evidence_by_chunk.get(finding.chunk_id) != finding.quote
+            ):
+                bad_quotes.append(finding.quote or "")
+        if bad_citations or bad_quotes:
+            failures.append(
+                VerificationResult(
+                    item_id=control.area,
+                    failed_citations=bad_citations,
+                    failed_quotes=bad_quotes,
+                    unverified=True,
+                )
+            )
+
+    if not failures:
+        return {"verification_failures": [], "status": "pending_review"}
+    retry_count = state["retry_count"]
+    if retry_count >= 2:
+        return {
+            "verification_failures": failures,
+            "retry_count": retry_count,
+            "status": "pending_review",
+        }
+    return {
+        "verification_failures": failures,
+        "retry_count": retry_count + 1,
+        "status": "pending_review",
+    }
+
+
+def retry_citations(state: AssessmentState) -> dict[str, object]:
+    failed_ids = {failure.item_id for failure in state.get("verification_failures", [])}
+    for finding in state.get("gap_findings", []):
+        if finding.control_area in failed_ids:
+            finding.status = "unverified"
+            finding.quote = None
+            finding.chunk_id = None
+    catalog = load_controls_catalog()
+    retained = [control for control in state.get("controls", []) if control.area in failed_ids]
+    allowed = {ref for control in catalog.controls for ref in control.para_refs}
+    for control in retained:
+        control.para_refs = [para_ref for para_ref in control.para_refs if para_ref in allowed]
+    return {"verification_failures": []}
+
+
+def route_after_verification(state: AssessmentState) -> str:
+    failures = state.get("verification_failures", [])
+    if failures and state["retry_count"] <= 1:
+        return "retry"
+    return "complete"
+
+
 def create_assessment_graph(checkpointer: Any | None = None, gateway: Any | None = None) -> Any:
     async def identify_with_optional_gateway(state: AssessmentState) -> dict[str, object]:
         if gateway is not None:
@@ -338,12 +547,90 @@ def create_assessment_graph(checkpointer: Any | None = None, gateway: Any | None
                 pass
         return {"dimension_scores": [fallback]}
 
+    async def tailor_control(branch: AssessmentState) -> dict[str, object]:
+        area = str(branch["area"])
+        para_refs = list(branch.get("para_refs", []))
+        payload = branch["payload"]
+        inherent = branch.get("inherent_tier")
+        system_type = str(payload.get("system_type", "unknown")).lower()
+        critical = (
+            (area == "contingency_plans" and inherent == "HIGH")
+            or (area == "pre_deployment_review" and inherent == "HIGH")
+            or (area == "human_oversight" and (system_type == "agent" or inherent == "HIGH"))
+        )
+
+        expectation = (
+            f"Apply the {area.replace('_', ' ')} control to this use case "
+            f"and document a traceable implementation checklist."
+        )
+        if gateway is not None:
+            prompt = (
+                load_prompt("tailor_control")
+                + f"\n\nControl area: {area}\n"
+                + f"Cited references: {', '.join(para_refs)}\n"
+                + "\nUse case facts:\n"
+                + str(payload)
+            )
+            try:
+                tailored = await gateway.invoke(
+                    prompt,
+                    ControlExpectation,
+                    tenant_id=branch["tenant_id"],
+                    assessment_id=branch["assessment_id"],
+                    node="tailor_control",
+                    prompt_name="tailor_control",
+                    prompt_version="v1",
+                )
+                tailored.area = area
+                if not tailored.para_refs:
+                    tailored.para_refs = para_refs
+                if area == "pre_deployment_review" and inherent != "HIGH":
+                    tailored.para_refs = [
+                        reference for reference in tailored.para_refs if reference != "5.19"
+                    ]
+                if not tailored.expectation:
+                    tailored.expectation = expectation
+                return {
+                    "controls": [tailored],
+                    "gap_findings": [
+                        _gap_for_control(
+                            area=area,
+                            payload=payload,
+                            critical=critical,
+                        )
+                    ],
+                }
+            except RuntimeError:
+                pass
+
+        tailored = ControlExpectation(
+            area=area,
+            para_refs=para_refs,
+            expectation=expectation,
+            checklist=[f"Document evidence for {reference}" for reference in para_refs],
+        )
+        return {
+            "controls": [tailored],
+            "gap_findings": [
+                _gap_for_control(
+                    area=area,
+                    payload=payload,
+                    critical=critical,
+                )
+            ],
+        }
+
     graph = StateGraph(AssessmentState)
     graph.add_node("identify", identify_with_optional_gateway)
     graph.add_node("route", route_with_optional_gateway)
     graph.add_node("basic_checklist", basic_checklist_node)
     graph.add_node("score_dimension", score_dimension)  # type: ignore[arg-type]
     graph.add_node("aggregate_inherent", aggregate_inherent)
+    graph.add_node("tailor_control", tailor_control)  # type: ignore[arg-type]
+    graph.add_node("aggregate_controls", lambda state: {"status": "running"})
+    graph.add_node("aggregate_residual", aggregate_residual)
+    graph.add_node("verify_citations", verify_citations)
+    graph.add_node("retry_citations", retry_citations)
     graph.add_edge(START, "identify")
     graph.add_edge("identify", "route")
     graph.add_conditional_edges(
@@ -352,6 +639,18 @@ def create_assessment_graph(checkpointer: Any | None = None, gateway: Any | None
         {"basic": "basic_checklist"},
     )
     graph.add_edge("score_dimension", "aggregate_inherent")
+    graph.add_conditional_edges(
+        "aggregate_inherent",
+        fan_out_controls,
+    )
+    graph.add_edge("tailor_control", "aggregate_controls")
+    graph.add_edge("aggregate_controls", "aggregate_residual")
+    graph.add_edge("aggregate_residual", "verify_citations")
+    graph.add_conditional_edges(
+        "verify_citations",
+        route_after_verification,
+        {"retry": "retry_citations", "complete": END},
+    )
+    graph.add_edge("retry_citations", "verify_citations")
     graph.add_edge("basic_checklist", END)
-    graph.add_edge("aggregate_inherent", END)
     return graph.compile(checkpointer=checkpointer)

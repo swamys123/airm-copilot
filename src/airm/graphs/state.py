@@ -35,6 +35,28 @@ class DimensionScore(BaseModel):
     citations: list[str] = Field(min_length=1)
 
 
+class ControlExpectation(BaseModel):
+    area: str
+    para_refs: list[str]
+    expectation: str
+    checklist: list[str] = Field(default_factory=list)
+
+
+class GapFinding(BaseModel):
+    control_area: str
+    status: Literal["met", "partial", "missing", "unknown", "unverified"]
+    quote: str | None = None
+    chunk_id: str | None = None
+    critical: bool = False
+
+
+class VerificationResult(BaseModel):
+    item_id: str
+    failed_citations: list[str] = Field(default_factory=list)
+    failed_quotes: list[str] = Field(default_factory=list)
+    unverified: bool = False
+
+
 class DimensionBranchInput(TypedDict):
     dimension: Literal["impact", "complexity", "reliance"]
     payload: dict[str, object]
@@ -55,7 +77,14 @@ class AssessmentState(TypedDict):
     inherent_tier: NotRequired[Literal["LOW", "MEDIUM", "HIGH"]]
     methodology_version: NotRequired[str]
     dependency_flags: NotRequired[list[str]]
+    controls: NotRequired[Annotated[list[ControlExpectation], operator.add]]
+    gap_findings: NotRequired[Annotated[list[GapFinding], operator.add]]
+    residual_tier: NotRequired[Literal["LOW", "MEDIUM", "HIGH"]]
+    deployment_readiness: NotRequired[Literal["ready", "not_ready", "conditional"]]
+    verification_failures: NotRequired[list[VerificationResult]]
     status: Literal["started", "running", "pending_review", "completed", "failed"]
     retry_count: Annotated[int, "bounded retry counter"]
     error: NotRequired[str]
     dimension: NotRequired[Literal["impact", "complexity", "reliance"]]
+    area: NotRequired[str]
+    para_refs: NotRequired[list[str]]
