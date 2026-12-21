@@ -1,4 +1,26 @@
 services:
+  redpanda:
+    image: redpandadata/redpanda:v25.2.8
+    command:
+      - redpanda
+      - start
+      - --mode
+      - dev-container
+      - --smp
+      - "1"
+      - --overprovisioned
+      - --kafka-addr
+      - 0.0.0.0:9092
+      - --advertise-kafka-addr
+      - redpanda:9092
+    ports:
+      - "127.0.0.1:19092:9092"
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   db:
     image: pgvector/pgvector:pg16
     environment:
@@ -43,6 +65,32 @@ services:
     command: uv run python scripts/worker_loop.py
     depends_on:
       db:
+        condition: service_healthy
+
+  outbox:
+    build: .
+    environment:
+      ENV: dev
+      DATABASE_URL: postgresql+asyncpg://airm:airm@db:5432/airm
+      KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
+    command: uv run python scripts/outbox_worker.py
+    depends_on:
+      db:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+
+  event_consumer:
+    build: .
+    environment:
+      ENV: dev
+      DATABASE_URL: postgresql+asyncpg://airm:airm@db:5432/airm
+      KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
+    command: uv run python scripts/outbox_consumer.py
+    depends_on:
+      db:
+        condition: service_healthy
+      redpanda:
         condition: service_healthy
 
   console:
