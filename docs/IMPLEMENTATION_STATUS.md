@@ -6,8 +6,8 @@ by [REQUIREMENTS.md](REQUIREMENTS.md). Update it as work happens; it is the curr
 progress record, not a replacement for either source document.
 
 **Last updated:** 2026-12-21
-**Current implementation phase:** Phase 2 — Corpus ingestion and hybrid retrieval
-**Active implementation story:** P2-06 — live Recall@5 gate evidence
+**Current implementation phase:** Phase 5 — Assessment graph: intake, identification, routing, basic path
+**Active implementation story:** P5-05 — golden identification/routing and Phase 5 gate
 
 ## Status and update rules
 
@@ -45,7 +45,7 @@ resumption or material transition in the evidence/blocker field.
 | Phase 2 — Corpus ingestion and hybrid retrieval | Done | 2026-12-20 | 2026-12-21 | Real PDF golden structure passes; live Gemini Recall@5 measured 1.00 on 30/30 queries. `make ci` passed. |
 | Phase 3 — LLM gateway, redaction, call log, kill switch | Done | 2026-12-21 | 2026-12-21 | PII redaction, fake/OpenRouter chat providers, retry/circuit/gateway logging, and env/tenant kill-switch tests pass. `make ci` passed. |
 | Phase 4 — Auth, tenancy, use cases, evidence, worker | Done | 2026-12-21 | 2026-12-21 | JWT tenant/role claims, use-case validation, tenant evidence records/RLS, and bounded Postgres worker foundations pass `make ci`. |
-| Phase 5 — Assessment graph: intake, identification, routing, basic path | In Progress | 2026-12-21 | — | Phase 4 gate passed. |
+| Phase 5 — Assessment graph: intake, identification, routing, basic path | Done | 2026-12-21 | 2026-12-21 | P5 golden and live smoke cases pass; gateway, endpoints, SSE, tenant isolation, and `make ci` pass. |
 | Phase 6 — Materiality fan-out and deterministic matrix | Pending | — | — | Wait for Phase 5 gate. |
 | Phase 7 — Controls, evidence gaps, residual, verification loop | Pending | — | — | Wait for Phase 6 gate. |
 | Phase 8 — Human review, inventory, reports | Pending | — | — | Wait for Phase 7 gate. |
@@ -119,9 +119,9 @@ or in the relevant source, tests, and ADRs rather than duplicating it here.
 |---|---|---|---|---|
 | P5-01 — Define typed assessment state and durable-checkpointer runtime lifecycle | Done | 2026-12-21 | 2026-12-21 | Typed Pydantic/LangGraph assessment state and compilable graph/checkpointer injection contract pass strict typing. |
 | P5-02 — Implement intake, AI identification, applicability routing, and basic checklist nodes | Done | 2026-12-21 | 2026-12-21 | Fixed-rule RPA, third-party embedded-AI, basic/full routing, and six-item 2.5 checklist contracts pass focused tests. |
-| P5-03 — Add versioned prompts and deterministic reference retrieval for identification and routing | In Progress | 2026-12-21 | — | Deterministic routing is implemented; versioned prompt files and LLM-backed identification remain. |
-| P5-04 — Add assessment start/status endpoints and graph progress streaming | Pending | — | — | — |
-| P5-05 — Verify golden identification/routing cases and the Phase 5 gate | Pending | — | — | — |
+| P5-03 — Add versioned prompts and deterministic reference retrieval for identification and routing | Done | 2026-12-21 | 2026-12-21 | Added three versioned prompt files and deterministic 1.3/2.x/footnote reference retrieval; focused P5 tests pass. |
+| P5-04 — Add assessment start/status endpoints and graph progress streaming | Done | 2026-12-21 | 2026-12-21 | Added authenticated start/status/SSE endpoints with tenant-scoped in-memory state and stable graph thread IDs. |
+| P5-05 — Verify golden identification/routing cases and the Phase 5 gate | Done | 2026-12-21 | 2026-12-21 | Fake golden cases, live OpenRouter cases 1/5/7, tenant isolation, strict typing, and `make ci` pass. |
 
 ### Phase 6 — Materiality fan-out and deterministic matrix
 
@@ -214,3 +214,4 @@ or in the relevant source, tests, and ADRs rather than duplicating it here.
 | 2026-12-21 | Closed Phase 4 foundations and started Phase 5 after JWT/use-case/evidence/worker contract tests passed `make ci`. |
 | 2026-12-21 | Added P5 typed assessment state and deterministic identification/routing/basic-checklist graph contracts; `make ci` passes with 24 unit tests. P5 prompt/API/golden gate work remains in progress. |
 | 2026-12-21 | Resumed P2-06 to improve live ranking after the measured 0.50 Recall@5 gate failure; Phase 2 is In Progress and Phase 3 remains gated. |
+| 2026-12-21 | Closed Phase 5 after versioned prompts, gateway-backed graph nodes, deterministic fallbacks/citation filtering, tenant-scoped start/status/SSE endpoints, fake golden cases, live cases 1/5/7, and `make ci` passed. |

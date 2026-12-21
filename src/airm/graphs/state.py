@@ -37,3 +37,4 @@ class AssessmentState(TypedDict):
     basic_checklist: NotRequired[list[BasicChecklistItem]]
     status: Literal["started", "running", "pending_review", "completed", "failed"]
     retry_count: Annotated[int, "bounded retry counter"]
+    error: NotRequired[str]

@@ -1,0 +1,35 @@
+- id: p5-01
+  name: Customer email proofreader
+  business_purpose: Draft and proofread customer emails
+  system_type: genai
+  human_involvement: A human reviews every email before use
+  expected_is_ai: "yes"
+  expected_path: basic
+- id: p5-02
+  name: Meeting summariser
+  business_purpose: Summarise internal meeting notes
+  system_type: genai
+  human_involvement: A human reviews outputs before use
+  expected_is_ai: "yes"
+  expected_path: basic
+- id: p5-05
+  name: Fixed-rule transaction threshold alerts
+  business_purpose: Alert when a fixed threshold is exceeded
+  system_type: rpa
+  human_involvement: Operations staff review alerts
+  expected_is_ai: "no"
+  expected_path: basic
+- id: p5-06
+  name: RPA bot
+  business_purpose: Copy fields between systems using fixed rules
+  system_type: rpa
+  human_involvement: Staff monitor the process
+  expected_is_ai: "no"
+  expected_path: basic
+- id: p5-13
+  name: Email proofreader
+  business_purpose: Proofread customer emails
+  system_type: genai
+  human_involvement: Outputs are sent without human review
+  expected_is_ai: "yes"
+  expected_path: full
