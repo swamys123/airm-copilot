@@ -51,6 +51,11 @@ docker compose up --build
 python scripts/seed_demo.py
 ```
 
+The Compose stack also starts Redpanda for the stretch event pipeline. Outbox
+events are published by `scripts/outbox_worker.py`; `scripts/outbox_consumer.py`
+builds the idempotent event read model. Failed deliveries remain in the
+tenant-scoped outbox DLQ and can be replayed by resetting their status.
+
 Open `http://127.0.0.1:8501`, log in with a demo role, submit the customer-facing
 GenAI chatbot case, watch progress, review the packet, approve or override, and
 open the inventory and Q&A views.

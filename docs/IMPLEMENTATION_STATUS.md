@@ -51,8 +51,8 @@ resumption or material transition in the evidence/blocker field.
 | Phase 8 — Human review, inventory, reports | Done | 2026-12-21 | 2026-12-21 | P8-01 through P8-05 pass; interrupt/resume, reviewer decisions, inventory, reports, and tenant isolation are implemented. |
 | Phase 9 — Guidelines Q&A agent | Done | 2026-12-21 | 2026-12-21 | P9-01 through P9-04 pass; `make lint type test` green with 50 unit tests, including role allow-list, citations, tenant sessions, and not-found fallback. |
 | Phase 10 — Observability and evals in CI | Done | 2026-12-21 | 2026-12-21 | OTel/Prometheus, observability Compose/dashboard, fake/live eval workflows, baseline regression runner, and `make lint type test eval` pass. |
-| Phase 11 — Reviewer console, packaging, docs | In Progress | 2026-12-21 | — | P11-01 started; waiting for the clean-clone MVP gate. |
-| Phase 12 — Stretch features | Pending | — | — | Start only after MVP gates pass; choose work in the order in `IMPLEMENTATION.md`. |
+| Phase 11 — Reviewer console, packaging, docs | Done | 2026-12-21 | 2026-12-21 | P11-01 through P11-04 pass; reduced Compose build context, API/console health, and two-tenant demo seed verified. |
+| Phase 12 — Stretch features | In Progress | 2026-12-21 | — | P12-01 started; implement in the order in `IMPLEMENTATION.md`. |
 
 ## Story and task details
 
@@ -176,13 +176,13 @@ or in the relevant source, tests, and ADRs rather than duplicating it here.
 | P11-01 — Build the Streamlit submission, evidence, progress, review, citation, and inventory workflows | Done | 2026-12-21 | 2026-12-21 | Added Streamlit submit/evidence/assessment/review/inventory/Q&A/citation workflows. |
 | P11-02 — Package database, API, worker, and console in Docker Compose | Done | 2026-12-21 | 2026-12-21 | Added Dockerfile, API/worker/console Compose services, migrations, and health-dependent startup. |
 | P11-03 — Seed two tenants, demo users, golden cases, and the AIRM Copilot self-assessment | Done | 2026-12-21 | 2026-12-21 | Added demo tenant, role, 14 golden use-case, and self-assessment seed script. |
-| P11-04 — Complete architecture/demo documentation and verify the clean-clone MVP gate | In Progress | 2026-12-21 | — | Architecture, README, and Compose config pass; clean-clone container startup remains to be executed. |
+| P11-04 — Complete architecture/demo documentation and verify the clean-clone MVP gate | Done | 2026-12-21 | 2026-12-21 | `.dockerignore` reduced Compose build context; the API health and console readiness checks passed, and demo seed printed 2 tenants and 14 golden use cases. Host port 5432 was occupied, so the gate was verified with `POSTGRES_PORT=55432`. |
 
 ### Phase 12 — Stretch features
 
 | Task | Status | Started | Completed | Verification / blocker |
 |---|---|---|---|---|
-| P12-01 — Add transactional Kafka outbox, consumer, DLQ/replay, and integration tests | Pending | — | — | — |
+| P12-01 — Add transactional Kafka outbox, consumer, DLQ/replay, and integration tests | Done | 2026-12-21 | 2026-12-21 | Added tenant-RLS outbox/read-model tables, aiokafka publisher and consumer workers, replayable DLQ states, Redpanda Compose services, and a passing Redpanda round-trip integration test. |
 | P12-02 — Add event-triggered reassessment graph for material changes | Pending | — | — | — |
 | P12-03 — Add manifest-driven additional regulatory corpora | Pending | — | — | — |
 | P12-04 — Expose read-only inventory and guideline search through an MCP server | Pending | — | — | — |
@@ -211,6 +211,8 @@ or in the relevant source, tests, and ADRs rather than duplicating it here.
 | 2026-12-21 | Completed Phase 9 Guidelines Q&A implementation and its 50-test unit gate. |
 | 2026-12-21 | Completed Phase 10 observability and eval implementation; fake eval baseline and timestamped reports pass. |
 | 2026-12-21 | Implemented Phase 11 console, Compose packaging, demo seeding, and architecture documentation. P11-04 remains active until the clean-clone container gate is executed. |
+| 2026-12-21 | Closed P11-04 and Phase 11 after Compose built with a reduced build context, API and console became ready, and the two-tenant/14-case demo seed completed using the shared-environment port override. Started P12-01 transactional outbox work. |
+| 2026-12-21 | Closed P12-01 after strict typing and 53 unit tests passed, with a passing Redpanda broker round-trip integration test. |
 | 2026-12-21 | Confirmed the user-replaced PDF has the same SHA-256 and 30-page structure as the manifest. Live Gemini loading succeeded with 213 chunks and 768 dimensions. The official-corpus Recall@5 gate measured 0.50 (15/30), so Phase 2 remains blocked and Phase 3 will not start. `make ci` passes. |
 | 2026-12-21 | Closed P2-06 at live Recall@5 1.00; closed Phase 2 and started Phase 3. |
 | 2026-12-21 | Closed Phase 3 after PII redaction, fake/OpenRouter providers, gateway retries/circuit/call logging, and env/tenant kill-switch tests passed `make ci`. |
