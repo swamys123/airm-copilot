@@ -16,7 +16,7 @@ def _settings() -> Settings:
     from pydantic import SecretStr
 
     return Settings(
-        environment="test",
+        ENV="test",
         jwt_secret=SecretStr("test-secret-key-at-least-32-characters"),
         llm_provider="fake",
         _env_file=None,

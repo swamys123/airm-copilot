@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import time
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from uuid import uuid4
 
+import pytest
 from fastapi.testclient import TestClient
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
@@ -16,9 +19,16 @@ from airm.llm.fakes import FakeChatProvider
 from airm.llm.gateway import LLMGateway
 
 
+@asynccontextmanager
+async def _fake_postgres_checkpointer(
+    _checkpoint_db_url: str,
+) -> AsyncIterator[InMemorySaver]:
+    yield InMemorySaver()
+
+
 def _settings() -> Settings:
     return Settings(
-        environment="test",
+        environment="dev",
         jwt_secret=SecretStr("test-secret-key-at-least-32-characters"),
         _env_file=None,
     )
@@ -34,11 +44,13 @@ def _token(*, subject: str, tenant_id: object, roles: list[str]) -> str:
     )
 
 
-def test_p8_review_decision_inventory_report_and_tenant_isolation() -> None:
+def test_fr_hitl_04_review_decision_inventory_report_and_tenant_isolation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     tenant_id = uuid4()
     other_tenant_id = uuid4()
-    checkpointer = InMemorySaver()
-    app = create_app(_settings(), checkpointer=checkpointer)
+    monkeypatch.setattr("airm.api.main.assessment_checkpointer", _fake_postgres_checkpointer)
+    app = create_app(_settings())
     submitter_token = _token(
         subject="submitter-a",
         tenant_id=tenant_id,

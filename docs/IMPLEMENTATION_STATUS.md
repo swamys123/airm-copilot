@@ -6,8 +6,8 @@ by [REQUIREMENTS.md](REQUIREMENTS.md). Update it as work happens; it is the curr
 progress record, not a replacement for either source document.
 
 **Last updated:** 2026-12-21
-**Current implementation phase:** Phase 5 — Assessment graph: intake, identification, routing, basic path
-**Active implementation story:** P5-05 — golden identification/routing and Phase 5 gate
+**Current implementation phase:** Phase 12 — Stretch features
+**Active implementation story:** Phase 12 — Stretch features (P12-02 is next)
 
 ## Status and update rules
 
@@ -40,6 +40,7 @@ resumption or material transition in the evidence/blocker field.
 | Story | Status | Started | Completed | Gate / notes |
 |---|---|---|---|---|
 | Project workflow — Implementation status tracking | Done | 2026-12-20 | 2026-12-20 | Tracker created and Copilot instructions updated to require status transitions. |
+| Developer documentation — local setup and verification | Done | 2026-12-21 | 2026-12-21 | DOC-02 adds no-Docker host-PostgreSQL instructions and resolves the default API checkpointer gap (FR-HITL-04). Local migration, seed, API/console health, assessment-to-approval-to-inventory/report smoke, and `make ci` passed. |
 | Phase 0 — Bootstrap | Done | 2026-12-20 | 2026-12-20 | `make ci` passed; Compose database became healthy and accepted connections on port 55432 because 5432 was already occupied. |
 | Phase 1 — Database, migrations, RLS | Done | 2026-12-20 | 2026-12-20 | `pytest tests/integration/test_rls.py` and `make ci` passed; cross-tenant isolation and append-only audit behavior verified. |
 | Phase 2 — Corpus ingestion and hybrid retrieval | Done | 2026-12-20 | 2026-12-21 | Real PDF golden structure passes; live Gemini Recall@5 measured 1.00 on 30/30 queries. `make ci` passed. |
@@ -52,7 +53,7 @@ resumption or material transition in the evidence/blocker field.
 | Phase 9 — Guidelines Q&A agent | Done | 2026-12-21 | 2026-12-21 | P9-01 through P9-04 pass; `make lint type test` green with 50 unit tests, including role allow-list, citations, tenant sessions, and not-found fallback. |
 | Phase 10 — Observability and evals in CI | Done | 2026-12-21 | 2026-12-21 | OTel/Prometheus, observability Compose/dashboard, fake/live eval workflows, baseline regression runner, and `make lint type test eval` pass. |
 | Phase 11 — Reviewer console, packaging, docs | Done | 2026-12-21 | 2026-12-21 | P11-01 through P11-04 pass; reduced Compose build context, API/console health, and two-tenant demo seed verified. |
-| Phase 12 — Stretch features | In Progress | 2026-12-21 | — | P12-01 started; implement in the order in `IMPLEMENTATION.md`. |
+| Phase 12 — Stretch features | In Progress | 2026-12-21 | — | P12-01 is done; P12-02 is the next pending task. Continue in the order in `IMPLEMENTATION.md`. |
 
 ## Story and task details
 
@@ -65,6 +66,13 @@ or in the relevant source, tests, and ADRs rather than duplicating it here.
 | Task | Status | Started | Completed | Verification / notes |
 |---|---|---|---|---|
 | OPS-01 — Create the implementation status tracker and require status updates in Copilot instructions | Done | 2026-12-20 | 2026-12-20 | Reviewed all implementation phases/tasks; `git diff --check` passed. |
+
+### Developer documentation — local setup and verification
+
+| Task | Status | Started | Completed | Verification / notes |
+|---|---|---|---|---|
+| DOC-01 — Document local setup, configuration, and verification workflows | Done | 2026-12-21 | 2026-12-21 | Added README entry point and `docs/DEVELOPMENT.md`; local links, both Compose configurations, and `git diff --check` passed; `make ci` passed (53 unit tests, 4 eval tests, fake eval metrics all at 1.0). |
+| DOC-02 — Run and document the host-process workflow using local PostgreSQL | Done | 2026-12-21 | 2026-12-21 | Documented the host-only setup and transient-state boundaries. Local PostgreSQL migrations and pgvector check passed; seeded 2 tenants/14 cases; API and console health passed; synthetic assessment reached pending review, PostgreSQL-backed resume approved it, and inventory/report were returned. `make ci` passed (53 unit tests, 4 eval tests; fake eval metrics 1.0). |
 
 ### Phase 0 — Bootstrap
 
@@ -225,3 +233,5 @@ or in the relevant source, tests, and ADRs rather than duplicating it here.
 | 2026-12-21 | Started Phase 7 controls, evidence gaps, residual, and verification implementation. |
 | 2026-12-21 | Closed P7-01–P7-05 and Phase 7; control catalog/selection/tailoring, evidence grounding, residual/readiness rules, bounded citation retries, and adversarial case coverage pass Ruff, strict mypy, and 45 unit tests. |
 | 2026-12-21 | Closed P8-01–P8-05 and Phase 8; review interrupt/resume, reviewer decisions, append-only inventory, cited JSON/Markdown reports, deterministic basic sampling, tenant isolation, and `make ci` pass. |
+| 2026-12-21 | Started DOC-01 to provide a README entry point and detailed local setup, configuration, and verification instructions; Phase 12 remains current, with P12-02 next in the implementation task list. |
+| 2026-12-21 | Completed DOC-01; local setup, configuration, full Compose demo, quality checks, and optional observability are documented. Markdown links, Compose configuration, `git diff --check`, and `make ci` passed. |

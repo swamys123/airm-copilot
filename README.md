@@ -1,31 +1,31 @@
-# airm-copilot
+# AIRM Copilot
 
-A LangGraph copilot that assesses AI use cases against MAS's AI Risk Management
-Guidelines: cited retrieval, parallel risk scoring, human-in-the-loop review, and
-an auditable AI inventory.
+A decision-support assistant for registering AI use cases, assessing risk
+materiality and controls, collecting evidence, routing decisions for human
+review, and maintaining an auditable AI inventory. It uses cited retrieval
+against public regulatory text and synthetic demo data.
 
-## Development setup
+## Quick start
 
-The project targets Python 3.12 and uses `uv` for dependency management.
+The quickest way to run the local demo is with Docker Compose. Install Python
+3.12, [`uv`](https://docs.astral.sh/uv/), Docker Engine, and the Docker Compose
+plugin first.
 
 ```sh
-uv sync --all-groups
+uv sync --locked --all-groups
 cp .env.example .env
-make up
-make ci
+docker compose up --build -d
+uv run --locked python scripts/seed_demo.py
+curl --fail http://127.0.0.1:8000/health
 ```
 
-The initial bootstrap exposes the Postgres service on `localhost:5432`. To run
-the API locally and check its health endpoint (use `POSTGRES_PORT=55432 make up`
-if port 5432 is already in use):
+Open the console at <http://127.0.0.1:8501>. The development configuration uses
+fake LLM and embedding providers by default. Keep `.env` local; do not use
+production data or credentials in this demo.
 
-```sh
-uv run uvicorn airm.api.main:app --host 127.0.0.1 --port 8000
-curl http://127.0.0.1:8000/health
-```
-
-Run `make down` to stop the local database service. Phase-specific functionality
-is implemented incrementally according to [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md).
+For detailed setup and configuration, a host-run API, Compose database,
+verification commands, optional observability, port-conflict handling, and
+cleanup, see the [local development guide](docs/DEVELOPMENT.md).
 
 ## Architecture
 
@@ -41,33 +41,23 @@ flowchart LR
   Worker --> Corpus
 ```
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for component boundaries.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for component boundaries and
+[docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) for the phase plan. Current
+progress is tracked in [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
 
-## MVP demo
+## Verification
 
 ```sh
-cp .env.example .env
-docker compose up --build
-python scripts/seed_demo.py
+make ci
 ```
 
-The Compose stack also starts Redpanda for the stretch event pipeline. Outbox
-events are published by `scripts/outbox_worker.py`; `scripts/outbox_consumer.py`
-builds the idempotent event read model. Failed deliveries remain in the
-tenant-scoped outbox DLQ and can be replayed by resetting their status.
-
-Open `http://127.0.0.1:8501`, log in with a demo role, submit the customer-facing
-GenAI chatbot case, watch progress, review the packet, approve or override, and
-open the inventory and Q&A views.
-
-## Evals
-
-`make eval` runs the fake-provider eval suite and writes a timestamped report to
-`eval/reports/`. Live provider runs are available from the manual `eval-live`
-GitHub Actions workflow.
+This runs linting, strict type checking, unit tests, and fake-provider evals.
+Integration tests using Testcontainers are run separately; see the
+[developer guide](docs/DEVELOPMENT.md#quality-gates-and-tests).
 
 ## Limitations
 
-AIRM Copilot is decision support only. It does not replace the designated control
-function or provide legal advice. The console is a demo workflow; production
-authentication must use a verified identity provider.
+AIRM Copilot is decision support only. It does not replace a designated control
+function and does not provide legal advice. The console and Compose stack are
+for local development and demonstration, not production authentication or
+deployment.

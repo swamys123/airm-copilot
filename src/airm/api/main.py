@@ -23,6 +23,7 @@ from airm.db.models import Corpus, GuidelineChunk
 from airm.db.session import create_async_engine, create_session_factory, tenant_session
 from airm.graphs.assessment import create_assessment_graph
 from airm.graphs.qa.agent import create_qa_agent
+from airm.graphs.runtime import assessment_checkpointer
 from airm.graphs.state import AssessmentState
 from airm.usecases import UseCaseCreate
 
@@ -34,10 +35,17 @@ ASSESSMENT_ROLES = require_roles("submitter", "reviewer", "auditor")
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     logger = structlog.get_logger(__name__)
     logger.info("application_started")
-    yield
+    if application.state.checkpointer is None and application.state.settings.environment != "test":
+        async with assessment_checkpointer(
+            application.state.settings.checkpoint_db_url
+        ) as checkpointer:
+            application.state.assessment_graph = create_assessment_graph(checkpointer=checkpointer)
+            yield
+    else:
+        yield
     logger.info("application_stopped")
 
 
@@ -74,6 +82,7 @@ def create_app(settings: Settings | None = None, checkpointer: object | None = N
     configure_otel()
     instrument_app(application)
     application.state.settings = app_settings
+    application.state.checkpointer = checkpointer
     application.state.assessments = {}
     application.state.assessment_tasks = {}
     application.state.review_tasks = {}

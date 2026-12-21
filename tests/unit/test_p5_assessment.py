@@ -97,7 +97,7 @@ def test_p5_assessment_start_status_and_tenant_isolation() -> None:
     tenant_id = uuid4()
     other_tenant_id = uuid4()
     settings = Settings(
-        environment="test",
+        ENV="test",
         jwt_secret=SecretStr("test-secret-key-at-least-32-characters"),
         _env_file=None,
     )
