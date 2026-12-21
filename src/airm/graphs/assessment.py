@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import hashlib
 from typing import Any, Literal
+from uuid import uuid4
 
 from langgraph.graph import END, START, StateGraph
-from langgraph.types import Send
+from langgraph.types import Send, interrupt
 
 from airm.domain.controls import load_controls_catalog, select_controls
 from airm.domain.residual import calculate_residual_and_readiness
@@ -17,6 +19,8 @@ from airm.graphs.state import (
     DimensionScore,
     GapFinding,
     IdentificationResult,
+    ReviewDecision,
+    ReviewPacket,
     RoutingResult,
     VerificationResult,
 )
@@ -417,7 +421,91 @@ def route_after_verification(state: AssessmentState) -> str:
     failures = state.get("verification_failures", [])
     if failures and state["retry_count"] <= 1:
         return "retry"
+    return route_after_assessment_completion(state)
+
+
+def _basic_path_should_sample(state: AssessmentState) -> bool:
+    routing = state.get("routing")
+    if routing is None or routing.path != "basic":
+        return False
+    digest = hashlib.sha256(str(state["assessment_id"]).encode("ascii")).digest()
+    value = int.from_bytes(digest[:8], "big") / (2**64)
+    return value < 0.2
+
+
+def route_after_assessment_completion(state: AssessmentState) -> str:
+    routing = state.get("routing")
+    if routing is not None and routing.path == "full":
+        return "open_review"
+    if _basic_path_should_sample(state):
+        return "open_review"
+    if state.get("identification") is not None:
+        identification = state["identification"]
+        if identification.is_ai == "uncertain" or identification.confidence < 0.7:
+            return "open_review"
     return "complete"
+
+
+def open_review_task(state: AssessmentState) -> dict[str, object]:
+    review_task_id = state.get("review_task_id") or uuid4()
+    packet = ReviewPacket(
+        assessment_id=state["assessment_id"],
+        use_case_id=state["use_case_id"],
+        tenant_id=state["tenant_id"],
+        identification=state.get("identification"),
+        routing=state.get("routing"),
+        dimension_scores=list(state.get("dimension_scores", [])),
+        inherent_tier=state.get("inherent_tier"),
+        residual_tier=state.get("residual_tier"),
+        deployment_readiness=state.get("deployment_readiness"),
+        controls=list(state.get("controls", [])),
+        gap_findings=list(state.get("gap_findings", [])),
+        unverified_items=list(state.get("verification_failures", [])),
+        methodology_version=state.get("methodology_version"),
+        corpus_id=state["corpus_id"],
+    )
+    return {
+        "review_task_id": review_task_id,
+        "review_packet": packet,
+        "status": "pending_review",
+    }
+
+
+def human_review(state: AssessmentState) -> dict[str, object]:
+    packet = state["review_packet"]
+    decision = interrupt(packet.model_dump(mode="json"))
+    if not isinstance(decision, dict):
+        raise ValueError("Human review resume payload must be an object")
+    parsed = ReviewDecision.model_validate(decision)
+    if parsed.decision == "override" and (
+        parsed.reason is None or not parsed.reason.strip() or parsed.new_tier is None
+    ):
+        raise ValueError("Override requires a reason and a new tier")
+    if (
+        parsed.decision == "approve"
+        and state.get("payload", {}).get("owner") == parsed.reviewer_subject
+    ):
+        raise ValueError("A reviewer cannot approve their own use case")
+    return {"review_decision": parsed, "status": "pending_review"}
+
+
+def route_after_human_review(state: AssessmentState) -> str:
+    decision = state.get("review_decision")
+    if decision is None:
+        return "complete"
+    if decision.decision == "approve" or (
+        decision.decision == "override" and decision.new_tier is not None
+    ):
+        return "finalize"
+    return "complete"
+
+
+def finalize_inventory_record(state: AssessmentState) -> dict[str, object]:
+    inventory_id = state.get("inventory_id") or uuid4()
+    return {
+        "inventory_id": inventory_id,
+        "status": "completed",
+    }
 
 
 def create_assessment_graph(checkpointer: Any | None = None, gateway: Any | None = None) -> Any:
@@ -631,6 +719,9 @@ def create_assessment_graph(checkpointer: Any | None = None, gateway: Any | None
     graph.add_node("aggregate_residual", aggregate_residual)
     graph.add_node("verify_citations", verify_citations)
     graph.add_node("retry_citations", retry_citations)
+    graph.add_node("open_review_task", open_review_task)
+    graph.add_node("human_review", human_review)
+    graph.add_node("finalize_inventory_record", finalize_inventory_record)
     graph.add_edge(START, "identify")
     graph.add_edge("identify", "route")
     graph.add_conditional_edges(
@@ -649,8 +740,19 @@ def create_assessment_graph(checkpointer: Any | None = None, gateway: Any | None
     graph.add_conditional_edges(
         "verify_citations",
         route_after_verification,
-        {"retry": "retry_citations", "complete": END},
+        {"retry": "retry_citations", "open_review": "open_review_task", "complete": END},
     )
     graph.add_edge("retry_citations", "verify_citations")
-    graph.add_edge("basic_checklist", END)
+    graph.add_conditional_edges(
+        "basic_checklist",
+        route_after_assessment_completion,
+        {"open_review": "open_review_task", "complete": END},
+    )
+    graph.add_edge("open_review_task", "human_review")
+    graph.add_conditional_edges(
+        "human_review",
+        route_after_human_review,
+        {"finalize": "finalize_inventory_record", "complete": END},
+    )
+    graph.add_edge("finalize_inventory_record", END)
     return graph.compile(checkpointer=checkpointer)

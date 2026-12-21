@@ -57,6 +57,30 @@ class VerificationResult(BaseModel):
     unverified: bool = False
 
 
+class ReviewPacket(BaseModel):
+    assessment_id: UUID
+    use_case_id: UUID
+    tenant_id: UUID
+    identification: IdentificationResult | None = None
+    routing: RoutingResult | None = None
+    dimension_scores: list[DimensionScore] = Field(default_factory=list)
+    inherent_tier: Literal["LOW", "MEDIUM", "HIGH"] | None = None
+    residual_tier: Literal["LOW", "MEDIUM", "HIGH"] | None = None
+    deployment_readiness: Literal["ready", "not_ready", "conditional"] | None = None
+    controls: list[ControlExpectation] = Field(default_factory=list)
+    gap_findings: list[GapFinding] = Field(default_factory=list)
+    unverified_items: list[VerificationResult] = Field(default_factory=list)
+    methodology_version: str | None = None
+    corpus_id: UUID
+
+
+class ReviewDecision(BaseModel):
+    decision: Literal["approve", "override", "request_info", "reject"]
+    reviewer_subject: str
+    reason: str | None = None
+    new_tier: Literal["LOW", "MEDIUM", "HIGH"] | None = None
+
+
 class DimensionBranchInput(TypedDict):
     dimension: Literal["impact", "complexity", "reliance"]
     payload: dict[str, object]
@@ -82,6 +106,10 @@ class AssessmentState(TypedDict):
     residual_tier: NotRequired[Literal["LOW", "MEDIUM", "HIGH"]]
     deployment_readiness: NotRequired[Literal["ready", "not_ready", "conditional"]]
     verification_failures: NotRequired[list[VerificationResult]]
+    review_task_id: NotRequired[UUID]
+    review_packet: NotRequired[ReviewPacket]
+    review_decision: NotRequired[ReviewDecision]
+    inventory_id: NotRequired[UUID]
     status: Literal["started", "running", "pending_review", "completed", "failed"]
     retry_count: Annotated[int, "bounded retry counter"]
     error: NotRequired[str]

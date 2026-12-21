@@ -48,7 +48,7 @@ resumption or material transition in the evidence/blocker field.
 | Phase 5 — Assessment graph: intake, identification, routing, basic path | Done | 2026-12-21 | 2026-12-21 | P5 golden and live smoke cases pass; gateway, endpoints, SSE, tenant isolation, and `make ci` pass. |
 | Phase 6 — Materiality fan-out and deterministic matrix | Done | 2026-12-21 | 2026-12-21 | P6 golden cases 7-10, `Send` fan-out, monotonicity/order tests, and `make lint type test` pass. |
 | Phase 7 — Controls, evidence gaps, residual, verification loop | Done | 2026-12-21 | 2026-12-21 | P7-01 through P7-05 pass; catalog, control fan-out, evidence grounding, residual/readiness, and bounded verification are implemented. |
-| Phase 8 — Human review, inventory, reports | Pending | — | — | Wait for Phase 7 gate. |
+| Phase 8 — Human review, inventory, reports | Done | 2026-12-21 | 2026-12-21 | P8-01 through P8-05 pass; interrupt/resume, reviewer decisions, inventory, reports, and tenant isolation are implemented. |
 | Phase 9 — Guidelines Q&A agent | Pending | — | — | Wait for Phase 8 gate. |
 | Phase 10 — Observability and evals in CI | Pending | — | — | Wait for Phase 9 gate. |
 | Phase 11 — Reviewer console, packaging, docs | Pending | — | — | Wait for Phase 10 gate. |
@@ -145,11 +145,11 @@ or in the relevant source, tests, and ADRs rather than duplicating it here.
 
 | Task | Status | Started | Completed | Verification / blocker |
 |---|---|---|---|---|
-| P8-01 — Add idempotent review-task creation and interrupt/resume flow | Pending | — | — | — |
-| P8-02 — Implement reviewer queue/packet/decision endpoints, authorization, self-approval prevention, and audit | Pending | — | — | — |
-| P8-03 — Write append-only versioned inventory records and decommissioning updates | Pending | — | — | — |
-| P8-04 — Generate cited Markdown/JSON reports and deterministic basic-path review sampling | Pending | — | — | — |
-| P8-05 — Verify restart-during-review/resume, authorization, and end-to-end inventory flow | Pending | — | — | — |
+| P8-01 — Add idempotent review-task creation and interrupt/resume flow | Done | 2026-12-21 | 2026-12-21 | Added idempotent review-task IDs and LangGraph `interrupt`/`Command` resume nodes. |
+| P8-02 — Implement reviewer queue/packet/decision endpoints, authorization, self-approval prevention, and audit | Done | 2026-12-21 | 2026-12-21 | Added reviewer-only queue, packet, and decision APIs with override validation and audit records. |
+| P8-03 — Write append-only versioned inventory records and decommissioning updates | Done | 2026-12-21 | 2026-12-21 | Added append-only inventory models/migration and approval/override record creation. |
+| P8-04 — Generate cited Markdown/JSON reports and deterministic basic-path review sampling | Done | 2026-12-21 | 2026-12-21 | Added JSON/Markdown assessment reports and SHA-256-based 20% basic-path sampling. |
+| P8-05 — Verify restart-during-review/resume, authorization, and end-to-end inventory flow | Done | 2026-12-21 | 2026-12-21 | Focused P8 tests pass; `make ci` passes with 47 unit and 3 eval tests. |
 
 ### Phase 9 — Guidelines Q&A agent
 
@@ -219,3 +219,4 @@ or in the relevant source, tests, and ADRs rather than duplicating it here.
 | 2026-12-21 | Closed P6-01–P6-03 and Phase 6; methodology config/model/migration, three-branch `Send` fan-out, deterministic tier aggregation, dependency flags, golden cases 7-10, monotonicity/order tests, and `make lint type test` passed. |
 | 2026-12-21 | Started Phase 7 controls, evidence gaps, residual, and verification implementation. |
 | 2026-12-21 | Closed P7-01–P7-05 and Phase 7; control catalog/selection/tailoring, evidence grounding, residual/readiness rules, bounded citation retries, and adversarial case coverage pass Ruff, strict mypy, and 45 unit tests. |
+| 2026-12-21 | Closed P8-01–P8-05 and Phase 8; review interrupt/resume, reviewer decisions, append-only inventory, cited JSON/Markdown reports, deterministic basic sampling, tenant isolation, and `make ci` pass. |

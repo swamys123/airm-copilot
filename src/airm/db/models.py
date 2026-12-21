@@ -244,3 +244,65 @@ class Job(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
+
+
+class ReviewTask(Base):
+    __tablename__ = "review_tasks"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(
+        ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    assessment_id: Mapped[UUID] = mapped_column(Uuid(), nullable=False, unique=True, index=True)
+    use_case_id: Mapped[UUID] = mapped_column(Uuid(), nullable=False, index=True)
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="pending")
+    packet: Mapped[dict[str, object]] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+
+class ReviewDecisionRecord(Base):
+    __tablename__ = "review_decisions"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(
+        ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    review_task_id: Mapped[UUID] = mapped_column(
+        ForeignKey("review_tasks.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    reviewer_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    decision: Mapped[str] = mapped_column(String(30), nullable=False)
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    new_tier: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+
+class InventoryRecord(Base):
+    __tablename__ = "inventory_records"
+    __table_args__ = (
+        UniqueConstraint(
+            "tenant_id", "use_case_id", "version", name="uq_inventory_tenant_use_case_version"
+        ),
+        Index("ix_inventory_records_tenant_use_case", "tenant_id", "use_case_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(
+        ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    use_case_id: Mapped[UUID] = mapped_column(Uuid(), nullable=False)
+    assessment_id: Mapped[UUID] = mapped_column(Uuid(), nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    lifecycle_status: Mapped[str] = mapped_column(String(30), nullable=False)
+    review_status: Mapped[str] = mapped_column(String(30), nullable=False)
+    payload: Mapped[dict[str, object]] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
