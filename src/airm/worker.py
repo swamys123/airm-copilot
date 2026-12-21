@@ -6,6 +6,7 @@ from uuid import UUID
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from airm.core.observability import QUEUE_AGE_SECONDS, QUEUE_DEPTH, manual_span, tenant_hash
 from airm.db.models import Job
 
 JobHandler = Callable[[dict[str, object]], Awaitable[None]]
@@ -39,9 +40,17 @@ async def process_job(
 ) -> Job | None:
     job = await claim_next_job(session, tenant_id)
     if job is None:
+        QUEUE_DEPTH.observe(0)
         return None
+    QUEUE_DEPTH.observe(1)
+    QUEUE_AGE_SECONDS.observe(0)
     try:
-        await handler(job.payload)
+        with manual_span(
+            "worker.process_job",
+            tenant_hash=tenant_hash(tenant_id),
+            job_id=str(job.id),
+        ):
+            await handler(job.payload)
         job.status = "ready"
         job.finished_at = job.run_at
         job.error = None

@@ -12,6 +12,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from airm.core.config import Settings, get_settings
 from airm.core.killswitch import is_ai_disabled
+from airm.core.observability import (
+    ASSESSMENT_COST_USD,
+    LLM_REQUEST_SECONDS,
+    LLM_TOKENS,
+    manual_span,
+    tenant_hash,
+)
 from airm.db.models import LLMCall
 from airm.llm.providers import ChatProvider
 from airm.llm.redaction import redact_pii
@@ -91,10 +98,16 @@ class LLMGateway[OutputT: BaseModel]:
         output: OutputT | None = None
         for attempt in range(self.max_attempts):
             try:
-                output = await asyncio.wait_for(
-                    self.provider.generate(redacted_prompt, response_model),
-                    timeout=self.timeout_seconds,
-                )
+                with manual_span(
+                    "llm.invoke",
+                    tenant_hash=tenant_hash(tenant_id),
+                    node=node,
+                    model=getattr(self.provider, "model_name", "unknown"),
+                ):
+                    output = await asyncio.wait_for(
+                        self.provider.generate(redacted_prompt, response_model),
+                        timeout=self.timeout_seconds,
+                    )
                 break
             except Exception as exc:
                 last_error = exc
@@ -102,6 +115,19 @@ class LLMGateway[OutputT: BaseModel]:
                     await asyncio.sleep((2**attempt) + random.uniform(0.0, 0.25))
 
         latency_ms = max(0, round((time.monotonic() - started) * 1000))
+        model_name = getattr(self.provider, "model_name", "unknown")
+        tenant_key = tenant_hash(tenant_id)
+        LLM_REQUEST_SECONDS.labels(tenant_key, model_name, node).observe(latency_ms / 1000)
+        input_tokens = max(1, len(redacted_prompt) // 4)
+        output_tokens = max(1, len(output.model_dump_json()) // 4) if output is not None else 0
+        if output is not None:
+            LLM_TOKENS.labels(tenant_key, model_name, "input").inc(input_tokens)
+            LLM_TOKENS.labels(tenant_key, model_name, "output").inc(output_tokens)
+            cost_usd = (
+                input_tokens * self.settings.input_cost_per_million_usd / 1_000_000
+                + output_tokens * self.settings.output_cost_per_million_usd / 1_000_000
+            )
+            ASSESSMENT_COST_USD.labels(tenant_key).inc(cost_usd)
         if output is None:
             self.circuit.record_failure()
             await self._log_call(

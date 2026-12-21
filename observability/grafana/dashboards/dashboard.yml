@@ -1,0 +1,9 @@
+apiVersion: 1
+
+providers:
+  - name: "AIRM Copilot"
+    orgId: 1
+    folder: "AIRM"
+    type: file
+    options:
+      path: /etc/grafana/provisioning/dashboards

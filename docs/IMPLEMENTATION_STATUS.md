@@ -49,9 +49,9 @@ resumption or material transition in the evidence/blocker field.
 | Phase 6 — Materiality fan-out and deterministic matrix | Done | 2026-12-21 | 2026-12-21 | P6 golden cases 7-10, `Send` fan-out, monotonicity/order tests, and `make lint type test` pass. |
 | Phase 7 — Controls, evidence gaps, residual, verification loop | Done | 2026-12-21 | 2026-12-21 | P7-01 through P7-05 pass; catalog, control fan-out, evidence grounding, residual/readiness, and bounded verification are implemented. |
 | Phase 8 — Human review, inventory, reports | Done | 2026-12-21 | 2026-12-21 | P8-01 through P8-05 pass; interrupt/resume, reviewer decisions, inventory, reports, and tenant isolation are implemented. |
-| Phase 9 — Guidelines Q&A agent | Pending | — | — | Wait for Phase 8 gate. |
-| Phase 10 — Observability and evals in CI | Pending | — | — | Wait for Phase 9 gate. |
-| Phase 11 — Reviewer console, packaging, docs | Pending | — | — | Wait for Phase 10 gate. |
+| Phase 9 — Guidelines Q&A agent | Done | 2026-12-21 | 2026-12-21 | P9-01 through P9-04 pass; `make lint type test` green with 50 unit tests, including role allow-list, citations, tenant sessions, and not-found fallback. |
+| Phase 10 — Observability and evals in CI | Done | 2026-12-21 | 2026-12-21 | OTel/Prometheus, observability Compose/dashboard, fake/live eval workflows, baseline regression runner, and `make lint type test eval` pass. |
+| Phase 11 — Reviewer console, packaging, docs | In Progress | 2026-12-21 | — | P11-01 started; waiting for the clean-clone MVP gate. |
 | Phase 12 — Stretch features | Pending | — | — | Start only after MVP gates pass; choose work in the order in `IMPLEMENTATION.md`. |
 
 ## Story and task details
@@ -155,28 +155,28 @@ or in the relevant source, tests, and ADRs rather than duplicating it here.
 
 | Task | Status | Started | Completed | Verification / blocker |
 |---|---|---|---|---|
-| P9-01 — Implement tenant-scoped read-only guideline and paragraph tools | Pending | — | — | — |
-| P9-02 — Add `create_agent` Q&A agent with role-based tool allow-list and grounded-answer prompt | Pending | — | — | — |
-| P9-03 — Add bounded tenant-scoped session memory and Q&A endpoint | Pending | — | — | — |
-| P9-04 — Verify tool restrictions, citations, not-found fallback, and Q&A evaluation gate | Pending | — | — | — |
+| P9-01 — Implement tenant-scoped read-only guideline and paragraph tools | Done | 2026-12-21 | 2026-12-21 | Added tenant-safe guideline and role-gated inventory tools. |
+| P9-02 — Add `create_agent` Q&A agent with role-based tool allow-list and grounded-answer prompt | Done | 2026-12-21 | 2026-12-21 | Added LangChain 1.x `create_agent`, grounded prompt, fake/live models, and bounded middleware. |
+| P9-03 — Add bounded tenant-scoped session memory and Q&A endpoint | Done | 2026-12-21 | 2026-12-21 | Added `POST /qa/ask`, tenant-keyed in-memory history capped at 10 messages, and `qa_sessions` migration. |
+| P9-04 — Verify tool restrictions, citations, not-found fallback, and Q&A evaluation gate | Done | 2026-12-21 | 2026-12-21 | Added static tool allow-list tests, endpoint citation/not-found tests, and a 20-question 5-negative golden set; 50 unit tests pass. |
 
 ### Phase 10 — Observability and evals in CI
 
 | Task | Status | Started | Completed | Verification / blocker |
 |---|---|---|---|---|
-| P10-01 — Instrument API, graph, model, database, and worker traces and metrics | Pending | — | — | — |
-| P10-02 — Add opt-in observability Compose profile and provisioned dashboards | Pending | — | — | — |
-| P10-03 — Implement golden-eval runner, metrics, timestamped reports, and regression baseline | Pending | — | — | — |
-| P10-04 — Integrate fake-provider evals into CI and document the live-eval workflow | Pending | — | — | — |
+| P10-01 — Instrument API, graph, model, database, and worker traces and metrics | Done | 2026-12-21 | 2026-12-21 | Added FastAPI/OTel hooks, manual graph/LLM/worker spans, Prometheus metrics, `/metrics`, and configurable token cost estimates. |
+| P10-02 — Add opt-in observability Compose profile and provisioned dashboards | Done | 2026-12-21 | 2026-12-21 | Added Tempo, Prometheus, Grafana, provisioning, and an AIRM dashboard Compose override. |
+| P10-03 — Implement golden-eval runner, metrics, timestamped reports, and regression baseline | Done | 2026-12-21 | 2026-12-21 | Added `eval/run_eval.py`, never-overwrite reports, baseline thresholds, and fake-eval contract test. |
+| P10-04 — Integrate fake-provider evals into CI and document the live-eval workflow | Done | 2026-12-21 | 2026-12-21 | Added `eval-fake` CI and manual `eval-live` workflow_dispatch with secret-backed providers. |
 
 ### Phase 11 — Reviewer console, packaging, docs
 
 | Task | Status | Started | Completed | Verification / blocker |
 |---|---|---|---|---|
-| P11-01 — Build the Streamlit submission, evidence, progress, review, citation, and inventory workflows | Pending | — | — | — |
-| P11-02 — Package database, API, worker, and console in Docker Compose | Pending | — | — | — |
-| P11-03 — Seed two tenants, demo users, golden cases, and the AIRM Copilot self-assessment | Pending | — | — | — |
-| P11-04 — Complete architecture/demo documentation and verify the clean-clone MVP gate | Pending | — | — | — |
+| P11-01 — Build the Streamlit submission, evidence, progress, review, citation, and inventory workflows | Done | 2026-12-21 | 2026-12-21 | Added Streamlit submit/evidence/assessment/review/inventory/Q&A/citation workflows. |
+| P11-02 — Package database, API, worker, and console in Docker Compose | Done | 2026-12-21 | 2026-12-21 | Added Dockerfile, API/worker/console Compose services, migrations, and health-dependent startup. |
+| P11-03 — Seed two tenants, demo users, golden cases, and the AIRM Copilot self-assessment | Done | 2026-12-21 | 2026-12-21 | Added demo tenant, role, 14 golden use-case, and self-assessment seed script. |
+| P11-04 — Complete architecture/demo documentation and verify the clean-clone MVP gate | In Progress | 2026-12-21 | — | Architecture, README, and Compose config pass; clean-clone container startup remains to be executed. |
 
 ### Phase 12 — Stretch features
 
@@ -208,6 +208,9 @@ or in the relevant source, tests, and ADRs rather than duplicating it here.
 | 2026-12-20 | Replaced the unusable PDF. Verified the current 30-page PDF: real golden test passes with 213 chunks, exactly 65 top-level paragraphs, and required 4.12/5.19 children. Full `make ci` passes. Live Recall@5 remains to be recorded. |
 | 2026-12-21 | Resumed P2-06 and Phase 2 to close the live embedding Recall@5 gate. |
 | 2026-12-21 | Added paced live-corpus loading and a timestamped Recall@5 runner; 768-dimension Gemini output was verified. Focused Phase 2 tests pass (8/8). Live loading is blocked by Gemini quota 429, so the Phase 2 gate remains blocked and Phase 3 will not start. |
+| 2026-12-21 | Completed Phase 9 Guidelines Q&A implementation and its 50-test unit gate. |
+| 2026-12-21 | Completed Phase 10 observability and eval implementation; fake eval baseline and timestamped reports pass. |
+| 2026-12-21 | Implemented Phase 11 console, Compose packaging, demo seeding, and architecture documentation. P11-04 remains active until the clean-clone container gate is executed. |
 | 2026-12-21 | Confirmed the user-replaced PDF has the same SHA-256 and 30-page structure as the manifest. Live Gemini loading succeeded with 213 chunks and 768 dimensions. The official-corpus Recall@5 gate measured 0.50 (15/30), so Phase 2 remains blocked and Phase 3 will not start. `make ci` passes. |
 | 2026-12-21 | Closed P2-06 at live Recall@5 1.00; closed Phase 2 and started Phase 3. |
 | 2026-12-21 | Closed Phase 3 after PII redaction, fake/OpenRouter providers, gateway retries/circuit/call logging, and env/tenant kill-switch tests passed `make ci`. |

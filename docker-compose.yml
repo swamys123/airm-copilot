@@ -15,5 +15,46 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
 
+  api:
+    build: .
+    environment:
+      ENV: dev
+      DATABASE_URL: postgresql+asyncpg://airm:airm@db:5432/airm
+      CHECKPOINT_DB_URL: postgresql://airm:airm@db:5432/airm
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-key-at-least-32-characters}
+      LLM_PROVIDER: ${LLM_PROVIDER:-fake}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-fake}
+    command: >
+      sh -c "uv run alembic upgrade head &&
+             uv run uvicorn airm.api.main:app --host 0.0.0.0 --port 8000"
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  worker:
+    build: .
+    environment:
+      ENV: dev
+      DATABASE_URL: postgresql+asyncpg://airm:airm@db:5432/airm
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-key-at-least-32-characters}
+      LLM_PROVIDER: fake
+    command: uv run python scripts/worker_loop.py
+    depends_on:
+      db:
+        condition: service_healthy
+
+  console:
+    build: .
+    environment:
+      AIRM_API_URL: http://api:8000
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-key-at-least-32-characters}
+    command: uv run streamlit run console/streamlit_app.py --server.address=0.0.0.0 --server.port=8501
+    ports:
+      - "127.0.0.1:8501:8501"
+    depends_on:
+      - api
+
 volumes:
   pgdata:

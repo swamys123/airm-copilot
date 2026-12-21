@@ -15,6 +15,7 @@ test:
 
 eval:
 	LLM_PROVIDER=fake EMBEDDING_PROVIDER=fake uv run --locked pytest tests/evals
+	LLM_PROVIDER=fake EMBEDDING_PROVIDER=fake uv run --locked python eval/run_eval.py
 
 ci: lint type test eval
 

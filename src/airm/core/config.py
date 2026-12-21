@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     langsmith_tracing: bool = False
     langsmith_api_key: SecretStr = SecretStr("")
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+    input_cost_per_million_usd: float = Field(default=0.0, ge=0)
+    output_cost_per_million_usd: float = Field(default=0.0, ge=0)
 
 
 @lru_cache

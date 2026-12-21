@@ -1,23 +1,28 @@
 from __future__ import annotations
 
 import asyncio
+import re
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Annotated
 from uuid import UUID, uuid4
 
 import structlog
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from langgraph.types import Command
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel
 from sqlalchemy import select
+from starlette.responses import Response
 
 from airm.core.config import Settings, get_settings
 from airm.core.logging import configure_logging
+from airm.core.observability import configure_otel, instrument_app
 from airm.core.security import AuthenticatedUser, require_roles
 from airm.db.models import Corpus, GuidelineChunk
-from airm.db.session import create_async_engine
+from airm.db.session import create_async_engine, create_session_factory, tenant_session
 from airm.graphs.assessment import create_assessment_graph
+from airm.graphs.qa.agent import create_qa_agent
 from airm.graphs.state import AssessmentState
 from airm.usecases import UseCaseCreate
 
@@ -51,21 +56,136 @@ class ReviewDecisionRequest(BaseModel):
     new_tier: str | None = None
 
 
+class QAAskRequest(BaseModel):
+    session_id: str
+    question: str
+
+
+class QAAskResponse(BaseModel):
+    session_id: str
+    answer: str
+    citations: list[str]
+
+
 def create_app(settings: Settings | None = None, checkpointer: object | None = None) -> FastAPI:
     app_settings = settings or get_settings()
     configure_logging(app_settings.log_level)
     application = FastAPI(title="AIRM Copilot", lifespan=lifespan)
+    configure_otel()
+    instrument_app(application)
     application.state.settings = app_settings
     application.state.assessments = {}
     application.state.assessment_tasks = {}
     application.state.review_tasks = {}
     application.state.inventory_records = {}
     application.state.audit_events = {}
+    application.state.qa_sessions = {}
+    application.state.qa_corpus_chunks = ()
+    application.state.evidence_documents = {}
     application.state.assessment_graph = create_assessment_graph(checkpointer=checkpointer)
 
     @application.get("/health", tags=["health"])
     async def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @application.post("/use-cases/{use_case_id}/evidence", tags=["evidence"])
+    async def upload_evidence(
+        use_case_id: UUID,
+        file: UploadFile,
+        user: Annotated[
+            AuthenticatedUser,
+            Depends(require_roles("submitter", "reviewer")),
+        ],
+    ) -> dict[str, object]:
+        content = await file.read()
+        if len(content) > 20 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="Evidence file exceeds 20 MB")
+        if not file.filename or not file.filename.lower().endswith((".pdf", ".md", ".txt")):
+            raise HTTPException(status_code=422, detail="Evidence must be PDF, Markdown, or text")
+        evidence_id = uuid4()
+        record: dict[str, object] = {
+            "evidence_id": str(evidence_id),
+            "use_case_id": str(use_case_id),
+            "filename": file.filename,
+            "content_type": file.content_type,
+            "size_bytes": len(content),
+            "status": "queued",
+        }
+        application.state.evidence_documents[(user.tenant_id, evidence_id)] = record
+        return record
+
+    @application.get("/metrics", tags=["observability"], include_in_schema=False)
+    async def metrics() -> Response:
+        return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+    @application.post("/qa/ask", response_model=QAAskResponse, tags=["qa"])
+    async def ask_qa(
+        request: QAAskRequest,
+        user: Annotated[
+            AuthenticatedUser,
+            Depends(require_roles("submitter", "reviewer", "auditor")),
+        ],
+    ) -> QAAskResponse:
+        if not request.session_id.strip() or not request.question.strip():
+            raise HTTPException(status_code=422, detail="session_id and question are required")
+
+        memory_key = (user.tenant_id, request.session_id)
+        history = application.state.qa_sessions.get(memory_key, [])
+        history = list(history)[-10:]
+        prior = "\n".join(
+            f"{item['role']}: {item['content']}" for item in history if isinstance(item, dict)
+        )
+        prompt = (
+            f"{prior}\nUser question: {request.question}"
+            if prior
+            else f"User question: {request.question}"
+        )
+
+        answer = "not found in the Guidelines"
+        if app_settings.llm_provider == "fake":
+            agent = create_qa_agent(
+                settings=app_settings,
+                tenant_id=user.tenant_id,
+                roles=frozenset(user.roles),
+                corpus_chunks=tuple(application.state.qa_corpus_chunks),
+                session=None,
+            )
+            result = await agent.ainvoke({"messages": [{"role": "user", "content": prompt}]})
+            content = result["messages"][-1].content
+            answer = content if isinstance(content, str) else str(content)
+        else:
+            engine = create_async_engine(app_settings.database_url)
+            factory = create_session_factory(engine)
+            try:
+                async with tenant_session(factory, user.tenant_id) as session:
+                    agent = create_qa_agent(
+                        settings=app_settings,
+                        tenant_id=user.tenant_id,
+                        roles=frozenset(user.roles),
+                        corpus_chunks=tuple(application.state.qa_corpus_chunks),
+                        session=session,
+                    )
+                    result = await agent.ainvoke(
+                        {"messages": [{"role": "user", "content": prompt}]}
+                    )
+                    content = result["messages"][-1].content
+                    answer = content if isinstance(content, str) else str(content)
+            finally:
+                await engine.dispose()
+
+        citations = list(dict.fromkeys(re.findall(r"\[([^\[\]]+)\]", answer)))
+        history.extend(
+            [
+                {"role": "user", "content": request.question},
+                {"role": "assistant", "content": answer},
+            ]
+        )
+        application.state.qa_sessions[memory_key] = history[-10:]
+        return QAAskResponse(
+            session_id=request.session_id,
+            answer=answer,
+            citations=citations,
+        )
 
     @application.post(
         "/use-cases/{use_case_id}/assessments",

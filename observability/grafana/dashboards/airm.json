@@ -1,0 +1,15 @@
+{
+  "title": "AIRM Copilot",
+  "schemaVersion": 39,
+  "panels": [
+    {"type": "timeseries", "title": "API request latency", "targets": [{"expr": "histogram_quantile(0.95, sum(rate(airm_api_request_seconds_bucket[5m])) by (le))"}]},
+    {"type": "timeseries", "title": "Graph node latency p95", "targets": [{"expr": "histogram_quantile(0.95, sum(rate(airm_graph_node_seconds_bucket[5m])) by (le))"}]},
+    {"type": "timeseries", "title": "LLM latency p95", "targets": [{"expr": "histogram_quantile(0.95, sum(rate(airm_llm_request_seconds_bucket[5m])) by (le))"}]},
+    {"type": "timeseries", "title": "LLM tokens", "targets": [{"expr": "sum(rate(airm_llm_tokens_total[5m]))"}]},
+    {"type": "timeseries", "title": "Assessment cost", "targets": [{"expr": "sum(rate(airm_assessment_cost_usd_total[5m]))"}]},
+    {"type": "timeseries", "title": "Override rate", "targets": [{"expr": "sum(rate(airm_review_overrides_total[5m]))"}]},
+    {"type": "timeseries", "title": "Verifier failures", "targets": [{"expr": "sum(rate(airm_verifier_failures_total[5m]))"}]},
+    {"type": "timeseries", "title": "Worker queue depth", "targets": [{"expr": "sum(airm_worker_queue_depth)"}]},
+    {"type": "timeseries", "title": "Worker queue age", "targets": [{"expr": "histogram_quantile(0.95, sum(rate(airm_worker_queue_age_seconds_bucket[5m])) by (le))"}]}
+  ]
+}

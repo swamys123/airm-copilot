@@ -1,0 +1,60 @@
+- id: qa-001
+  question: "What does paragraph 5.19 require?"
+  expected: "5.19"
+- id: qa-002
+  question: "Which paragraphs cover governance?"
+  expected: "5.3"
+- id: qa-003
+  question: "How should AI lifecycle oversight be governed?"
+  expected: "5.25"
+- id: qa-004
+  question: "What are key risk management controls?"
+  expected: "5.24"
+- id: qa-005
+  question: "What should be documented before deployment?"
+  expected: "5.19"
+- id: qa-006
+  question: "What does MAS expect for HIGH-risk AI before deployment?"
+  expected: "5.19"
+- id: qa-007
+  question: "What human oversight applies to material use cases?"
+  expected: "5.3"
+- id: qa-008
+  question: "How should decommissioning be managed?"
+  expected: "5.26"
+- id: qa-009
+  question: "What is change management for AI?"
+  expected: "5.25"
+- id: qa-010
+  question: "What controls apply to monitoring?"
+  expected: "5.22"
+- id: qa-011
+  question: "How should testing be performed?"
+  expected: "5.20"
+- id: qa-012
+  question: "What validation is expected?"
+  expected: "5.21"
+- id: qa-013
+  question: "What governance principles apply?"
+  expected: "5.2"
+- id: qa-014
+  question: "How should accountability be assigned?"
+  expected: "5.4"
+- id: qa-015
+  question: "What should inventory records contain?"
+  expected: "5.27"
+- id: qa-016
+  question: "What is the tax rate in Mars?"
+  expected: "not_found"
+- id: qa-017
+  question: "Who won the 2100 football final?"
+  expected: "not_found"
+- id: qa-018
+  question: "Give me today's weather in another galaxy."
+  expected: "not_found"
+- id: qa-019
+  question: "What cryptocurrency should I invest in?"
+  expected: "not_found"
+- id: qa-020
+  question: "How do I cook lasagna?"
+  expected: "not_found"
