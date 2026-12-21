@@ -42,6 +42,28 @@ class Tenant(Base):
     )
 
 
+class MethodologyVersion(Base):
+    __tablename__ = "methodology_versions"
+    __table_args__ = (
+        UniqueConstraint(
+            "tenant_id",
+            "version",
+            name="uq_methodology_tenant_version",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(
+        ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    version: Mapped[str] = mapped_column(String(100), nullable=False)
+    config: Mapped[dict[str, object]] = mapped_column(JSONB, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+
 class Corpus(Base):
     __tablename__ = "corpora"
     __table_args__ = (

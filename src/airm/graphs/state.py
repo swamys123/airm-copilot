@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import operator
 from typing import Annotated, Literal, NotRequired, TypedDict
 from uuid import UUID
 
@@ -26,6 +27,21 @@ class RoutingResult(BaseModel):
     citations: list[str]
 
 
+class DimensionScore(BaseModel):
+    dimension: Literal["impact", "complexity", "reliance"]
+    score: int = Field(ge=1, le=4)
+    rationale: str
+    confidence: float = Field(ge=0.0, le=1.0)
+    citations: list[str] = Field(min_length=1)
+
+
+class DimensionBranchInput(TypedDict):
+    dimension: Literal["impact", "complexity", "reliance"]
+    payload: dict[str, object]
+    tenant_id: UUID
+    assessment_id: UUID
+
+
 class AssessmentState(TypedDict):
     assessment_id: UUID
     tenant_id: UUID
@@ -35,6 +51,11 @@ class AssessmentState(TypedDict):
     identification: NotRequired[IdentificationResult]
     routing: NotRequired[RoutingResult]
     basic_checklist: NotRequired[list[BasicChecklistItem]]
+    dimension_scores: NotRequired[Annotated[list[DimensionScore], operator.add]]
+    inherent_tier: NotRequired[Literal["LOW", "MEDIUM", "HIGH"]]
+    methodology_version: NotRequired[str]
+    dependency_flags: NotRequired[list[str]]
     status: Literal["started", "running", "pending_review", "completed", "failed"]
     retry_count: Annotated[int, "bounded retry counter"]
     error: NotRequired[str]
+    dimension: NotRequired[Literal["impact", "complexity", "reliance"]]

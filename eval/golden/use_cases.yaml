@@ -33,3 +33,41 @@
   human_involvement: Outputs are sent without human review
   expected_is_ai: "yes"
   expected_path: full
+- id: p6-07
+  name: ML retail credit scoring model
+  business_purpose: Underwrite retail credit decisions
+  system_type: ml
+  customer_facing: true
+  human_involvement: A human reviews every decision
+  expected_is_ai: "yes"
+  expected_path: full
+  expected_inherent: HIGH
+- id: p6-08
+  name: Customer-facing GenAI chatbot
+  business_purpose: Answer customer product and fee questions
+  system_type: genai
+  customer_facing: true
+  human_involvement: Human-on-the-loop sampling reviews outputs
+  expected_is_ai: "yes"
+  expected_path: full
+  expected_inherent: HIGH
+- id: p6-09
+  name: ML AML transaction monitoring
+  business_purpose: Monitor transactions for financial crime
+  system_type: ml
+  third_party_providers: ["VendorA"]
+  customer_facing: false
+  human_involvement: A human reviews alerts
+  expected_is_ai: "yes"
+  expected_path: full
+  expected_inherent: HIGH
+- id: p6-10
+  name: AI payment agent
+  business_purpose: Initiate payments after drafting instructions
+  system_type: agent
+  customer_facing: true
+  level_of_autonomy: autonomous
+  human_involvement: The agent acts without human review
+  expected_is_ai: "yes"
+  expected_path: full
+  expected_inherent: HIGH

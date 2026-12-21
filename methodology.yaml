@@ -1,0 +1,33 @@
+version: "1.0.0"
+weights:
+  impact: 1
+  complexity: 1
+  reliance: 1
+tier_matrix:
+  high:
+    - "impact == 4"
+    - "impact >= 3 and max(complexity, reliance) >= 3"
+    - "impact + complexity + reliance >= 10"
+  medium:
+    - "impact + complexity + reliance >= 7"
+    - "impact == 3"
+  low:
+    - "True"
+risk_appetite:
+  max_residual_for_deployment: "MEDIUM"
+anchors:
+  impact:
+    "1": "Internal convenience; no customer or sensitive data; no regulatory touchpoint"
+    "2": "Internal operations; limited non-sensitive internal data"
+    "3": "Affects customer outcomes indirectly, processes confidential/personal data, or touches regulatory reporting"
+    "4": "Directly affects customer access, pricing or advice; financial crime detection; regulated decisions; material financial exposure"
+  complexity:
+    "1": "Rule-assisted or simple statistical method; fully explainable"
+    "2": "Standard supervised ML on structured data; explainable"
+    "3": "Deep learning or third-party GenAI with limited visibility; novel application"
+    "4": "Autonomous or multi-agent systems; fine-tuned foundation models; low explainability plus opaque third party"
+  reliance:
+    "1": "Advisory only; human decides independently"
+    "2": "Human reviews every output before use"
+    "3": "Human-on-the-loop: sampling or exception review"
+    "4": "Fully automated decision/action or agent executing actions with tool access"

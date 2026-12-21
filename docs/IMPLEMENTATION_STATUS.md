@@ -46,7 +46,7 @@ resumption or material transition in the evidence/blocker field.
 | Phase 3 — LLM gateway, redaction, call log, kill switch | Done | 2026-12-21 | 2026-12-21 | PII redaction, fake/OpenRouter chat providers, retry/circuit/gateway logging, and env/tenant kill-switch tests pass. `make ci` passed. |
 | Phase 4 — Auth, tenancy, use cases, evidence, worker | Done | 2026-12-21 | 2026-12-21 | JWT tenant/role claims, use-case validation, tenant evidence records/RLS, and bounded Postgres worker foundations pass `make ci`. |
 | Phase 5 — Assessment graph: intake, identification, routing, basic path | Done | 2026-12-21 | 2026-12-21 | P5 golden and live smoke cases pass; gateway, endpoints, SSE, tenant isolation, and `make ci` pass. |
-| Phase 6 — Materiality fan-out and deterministic matrix | Pending | — | — | Wait for Phase 5 gate. |
+| Phase 6 — Materiality fan-out and deterministic matrix | Done | 2026-12-21 | 2026-12-21 | P6 golden cases 7-10, `Send` fan-out, monotonicity/order tests, and `make lint type test` pass. |
 | Phase 7 — Controls, evidence gaps, residual, verification loop | Pending | — | — | Wait for Phase 6 gate. |
 | Phase 8 — Human review, inventory, reports | Pending | — | — | Wait for Phase 7 gate. |
 | Phase 9 — Guidelines Q&A agent | Pending | — | — | Wait for Phase 8 gate. |
@@ -127,9 +127,9 @@ or in the relevant source, tests, and ADRs rather than duplicating it here.
 
 | Task | Status | Started | Completed | Verification / blocker |
 |---|---|---|---|---|
-| P6-01 — Add versioned methodology configuration and deterministic inherent-tier calculation | Pending | — | — | — |
-| P6-02 — Implement three parallel dimension-scoring branches with LangGraph `Send` and aggregation | Pending | — | — | — |
-| P6-03 — Add monotonicity, branch completeness/order, and expected-tier tests | Pending | — | — | — |
+| P6-01 — Add versioned methodology configuration and deterministic inherent-tier calculation | Done | 2026-12-21 | 2026-12-21 | Added validated `methodology.yaml`, tenant methodology-version model/migration, and deterministic inherent-tier expression evaluator. |
+| P6-02 — Implement three parallel dimension-scoring branches with LangGraph `Send` and aggregation | Done | 2026-12-21 | 2026-12-21 | Added typed dimension scores, three `Send` branches, deterministic fallback scoring, aggregation, and HIGH dependency flags. |
+| P6-03 — Add monotonicity, branch completeness/order, and expected-tier tests | Done | 2026-12-21 | 2026-12-21 | Hypothesis monotonicity, four golden full-path cases, three-score completeness, and branch-order tests pass. |
 
 ### Phase 7 — Controls, evidence gaps, residual, verification loop
 
@@ -215,3 +215,5 @@ or in the relevant source, tests, and ADRs rather than duplicating it here.
 | 2026-12-21 | Added P5 typed assessment state and deterministic identification/routing/basic-checklist graph contracts; `make ci` passes with 24 unit tests. P5 prompt/API/golden gate work remains in progress. |
 | 2026-12-21 | Resumed P2-06 to improve live ranking after the measured 0.50 Recall@5 gate failure; Phase 2 is In Progress and Phase 3 remains gated. |
 | 2026-12-21 | Closed Phase 5 after versioned prompts, gateway-backed graph nodes, deterministic fallbacks/citation filtering, tenant-scoped start/status/SSE endpoints, fake golden cases, live cases 1/5/7, and `make ci` passed. |
+| 2026-12-21 | Started Phase 6 materiality fan-out and deterministic matrix work, beginning with P6-01 rubric/config. |
+| 2026-12-21 | Closed P6-01–P6-03 and Phase 6; methodology config/model/migration, three-branch `Send` fan-out, deterministic tier aggregation, dependency flags, golden cases 7-10, monotonicity/order tests, and `make lint type test` passed. |
