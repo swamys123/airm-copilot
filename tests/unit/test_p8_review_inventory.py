@@ -9,9 +9,9 @@ import pytest
 from fastapi.testclient import TestClient
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
-from pydantic import BaseModel, SecretStr
+from pydantic import BaseModel, SecretStr, ValidationError
 
-from airm.api.main import create_app
+from airm.api.main import ReviewDecisionRequest, create_app
 from airm.core.config import Settings
 from airm.core.security import create_dev_token
 from airm.graphs.assessment import create_assessment_graph
@@ -41,6 +41,22 @@ def _token(*, subject: str, tenant_id: object, roles: list[str]) -> str:
         tenant_id=tenant_id,  # type: ignore[arg-type]
         roles=roles,  # type: ignore[arg-type]
         secret=secret,
+    )
+
+
+def test_fr_hitl_03_decision_reason_requirements() -> None:
+    with pytest.raises(ValidationError):
+        ReviewDecisionRequest(decision="reject")
+    with pytest.raises(ValidationError):
+        ReviewDecisionRequest(decision="request_info")
+
+    assert ReviewDecisionRequest(decision="approve").reason is None
+    assert (
+        ReviewDecisionRequest(
+            decision="reject",
+            reason="Required supporting information is missing",
+        ).reason
+        == "Required supporting information is missing"
     )
 
 

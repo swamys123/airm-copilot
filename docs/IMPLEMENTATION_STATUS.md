@@ -5,7 +5,7 @@ This tracker follows the phases, tasks, and gates in
 by [REQUIREMENTS.md](REQUIREMENTS.md). Update it as work happens; it is the current
 progress record, not a replacement for either source document.
 
-**Last updated:** 2026-12-21
+**Last updated:** 2026-12-27
 **Current implementation phase:** Phase 12 — Stretch features
 **Active implementation story:** Phase 12 — Stretch features (P12-02 is next)
 
@@ -40,7 +40,9 @@ resumption or material transition in the evidence/blocker field.
 | Story | Status | Started | Completed | Gate / notes |
 |---|---|---|---|---|
 | Project workflow — Implementation status tracking | Done | 2026-12-20 | 2026-12-20 | Tracker created and Copilot instructions updated to require status transitions. |
-| Developer documentation — local setup and verification | Done | 2026-12-21 | 2026-12-21 | DOC-02 adds no-Docker host-PostgreSQL instructions and resolves the default API checkpointer gap (FR-HITL-04). Local migration, seed, API/console health, assessment-to-approval-to-inventory/report smoke, and `make ci` passed. |
+| Developer documentation — local setup and verification | Done | 2026-12-21 | 2026-12-27 | DOC-04 adds per-screen table mappings, role access, tenant-scoped SQL examples, and current in-memory persistence caveats; `git diff --check` passes. |
+| Streamlit console authentication follow-up | Done | 2026-12-27 | 2026-12-27 | Host-process console now signs dev tokens with shared API settings and fails clearly when the secret is unset (FR-SEC-01, FR-SEC-06). `.env` regression coverage, docs update, and `make lint type test` pass (55 unit tests). |
+| Streamlit console usability follow-up | Done | 2026-12-27 | 2026-12-27 | Added per-page and per-request role checks with visible requirements and denial messages. Unauthorized actions are blocked before HTTP requests; `make lint type test` passes (68 unit tests). |
 | Phase 0 — Bootstrap | Done | 2026-12-20 | 2026-12-20 | `make ci` passed; Compose database became healthy and accepted connections on port 55432 because 5432 was already occupied. |
 | Phase 1 — Database, migrations, RLS | Done | 2026-12-20 | 2026-12-20 | `pytest tests/integration/test_rls.py` and `make ci` passed; cross-tenant isolation and append-only audit behavior verified. |
 | Phase 2 — Corpus ingestion and hybrid retrieval | Done | 2026-12-20 | 2026-12-21 | Real PDF golden structure passes; live Gemini Recall@5 measured 1.00 on 30/30 queries. `make ci` passed. |
@@ -73,6 +75,21 @@ or in the relevant source, tests, and ADRs rather than duplicating it here.
 |---|---|---|---|---|
 | DOC-01 — Document local setup, configuration, and verification workflows | Done | 2026-12-21 | 2026-12-21 | Added README entry point and `docs/DEVELOPMENT.md`; local links, both Compose configurations, and `git diff --check` passed; `make ci` passed (53 unit tests, 4 eval tests, fake eval metrics all at 1.0). |
 | DOC-02 — Run and document the host-process workflow using local PostgreSQL | Done | 2026-12-21 | 2026-12-21 | Documented the host-only setup and transient-state boundaries. Local PostgreSQL migrations and pgvector check passed; seeded 2 tenants/14 cases; API and console health passed; synthetic assessment reached pending review, PostgreSQL-backed resume approved it, and inventory/report were returned. `make ci` passed (53 unit tests, 4 eval tests; fake eval metrics 1.0). |
+| DOC-03 — Clarify where in-progress assessment state can be read | Done | 2026-12-27 | 2026-12-27 | Documented that `GET /assessments/{assessment_id}` reads `application.state.assessments` in API process memory; PostgreSQL LangGraph checkpoints are internal snapshots, not the status-view source. `git diff --check` passes. |
+| DOC-04 — Document per-screen database lookup queries and role access | Done | 2026-12-27 | 2026-12-27 | Added screen-to-table map, role matrix, tenant-scoped SQL examples for use cases, evidence, reviews, inventory, corpus, Q&A, audit, and LLM logs; clearly marked current in-memory routes. `git diff --check` passes. |
+
+### Streamlit console authentication follow-up
+
+| Task | Status | Started | Completed | Verification / notes |
+|---|---|---|---|---|
+| CONSOLE-AUTH-01 — Load the host-process dev JWT secret from shared settings | Done | 2026-12-27 | 2026-12-27 | Direct `streamlit run` now uses the same `.env`-aware settings source as the API; missing secrets raise a clear configuration error. Regression tests cover token verification and missing-secret behavior; `make lint type test` passes (55 unit tests). |
+
+### Streamlit console usability follow-up
+
+| Task | Status | Started | Completed | Verification / notes |
+|---|---|---|---|---|
+| CONSOLE-UX-01 — Add structured pages, progressive detail, and reviewer decisions | Done | 2026-12-27 | 2026-12-27 | Fixed the reported child-page `ModuleNotFoundError` by adding the repository root to the import path before navigation. Regression AppTest passes with the root removed initially; `make lint type test` passes (65 unit tests). |
+| CONSOLE-ROLE-01 — Add role-specific page and request authorization feedback | Done | 2026-12-27 | 2026-12-27 | Submit, assessment progress, and Q&A allow submitter/reviewer/auditor; evidence upload allows submitter/reviewer; review queue is reviewer-only; inventory allows reviewer/auditor. Page captions identify roles, and request preflight blocks unauthorized calls with an actionable error. Tests verify denial/no-network behavior and navigation; `make lint type test` passes (68 unit tests). |
 
 ### Phase 0 — Bootstrap
 
@@ -235,3 +252,13 @@ or in the relevant source, tests, and ADRs rather than duplicating it here.
 | 2026-12-21 | Closed P8-01–P8-05 and Phase 8; review interrupt/resume, reviewer decisions, append-only inventory, cited JSON/Markdown reports, deterministic basic sampling, tenant isolation, and `make ci` pass. |
 | 2026-12-21 | Started DOC-01 to provide a README entry point and detailed local setup, configuration, and verification instructions; Phase 12 remains current, with P12-02 next in the implementation task list. |
 | 2026-12-21 | Completed DOC-01; local setup, configuration, full Compose demo, quality checks, and optional observability are documented. Markdown links, Compose configuration, `git diff --check`, and `make ci` passed. |
+| 2026-12-27 | Fixed host-process Streamlit JWT signing to read the same `.env`-aware settings as the API, added FR-SEC-01 regression tests for `.env` loading and missing-secret handling, clarified the host setup guidance, and passed `make lint type test` with 55 unit tests. |
+| 2026-12-27 | Completed CONSOLE-UX-01: separate workflow pages, readable summaries with expandable details, pagination for review/inventory lists, report/Q&A presentation, and reviewer decision validation. `make lint type test` passed (65 unit tests); AppTest rendered every page. |
+| 2026-12-27 | Resumed CONSOLE-UX-01 after a user-reported `ModuleNotFoundError: console` while loading a Streamlit child page; fixing and regression-testing the actual child-page import path. |
+| 2026-12-27 | Resolved the child-page import error by adding the repository root before navigation; the regression test now removes the root from `sys.path` before running AppTest and confirms page imports succeed. `make lint type test` passed (65 unit tests). |
+| 2026-12-27 | Resumed the Streamlit console usability story for CONSOLE-ROLE-01: add page-level authorization messages and request preflight role validation using the API's actual role requirements. |
+| 2026-12-27 | Completed CONSOLE-ROLE-01: added page-level role labels/guards and API-request preflight checks; invalid roles show the required role(s) and do not send HTTP requests. AppTest and `make lint type test` passed (68 unit tests). |
+| 2026-12-27 | Resumed developer documentation work for DOC-03 to identify the supported source for in-progress assessment status and distinguish it from graph checkpoint storage. |
+| 2026-12-27 | Completed DOC-03: documented the in-memory assessment status source, API endpoint, PostgreSQL checkpoint distinction, and restart limitation; `git diff --check` passed. |
+| 2026-12-27 | Resumed developer documentation work for DOC-04 to map screen-level queries and roles to the actual database schema and call out transient screen state. |
+| 2026-12-27 | Completed DOC-04: documented per-screen table lookups, current role access, tenant-scoped SQL, and tables not yet populated by in-memory demo routes; verified model columns and `git diff --check`. |

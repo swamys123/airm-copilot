@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import re
 from contextlib import asynccontextmanager
-from typing import TYPE_CHECKING, Annotated
+from typing import TYPE_CHECKING, Annotated, Literal
 from uuid import UUID, uuid4
 
 import structlog
@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from langgraph.types import Command
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 from sqlalchemy import select
 from starlette.responses import Response
 
@@ -59,9 +59,21 @@ class AssessmentStartResponse(BaseModel):
 
 
 class ReviewDecisionRequest(BaseModel):
-    decision: str
+    decision: Literal["approve", "override", "request_info", "reject"]
     reason: str | None = None
-    new_tier: str | None = None
+    new_tier: Literal["LOW", "MEDIUM", "HIGH"] | None = None
+
+    @model_validator(mode="after")
+    def validate_decision_details(self) -> ReviewDecisionRequest:
+        if self.decision in {"override", "reject"} and (
+            self.reason is None or not self.reason.strip()
+        ):
+            raise ValueError(f"{self.decision} requires a reason")
+        if self.decision == "request_info" and (self.reason is None or not self.reason.strip()):
+            raise ValueError("request_info requires questions for the submitter")
+        if self.decision == "override" and self.new_tier is None:
+            raise ValueError("override requires a new tier")
+        return self
 
 
 class QAAskRequest(BaseModel):
@@ -318,18 +330,6 @@ def create_app(settings: Settings | None = None, checkpointer: object | None = N
         task = application.state.review_tasks.get((user.tenant_id, review_task_id))
         if task is None:
             raise HTTPException(status_code=404, detail="Review task not found")
-        if request.decision not in {"approve", "override", "request_info", "reject"}:
-            raise HTTPException(status_code=422, detail="Invalid review decision")
-        if request.decision == "override" and (
-            request.reason is None
-            or not request.reason.strip()
-            or request.new_tier not in {"LOW", "MEDIUM", "HIGH"}
-        ):
-            raise HTTPException(
-                status_code=422,
-                detail="Override requires a reason and new tier",
-            )
-
         assessment_id = UUID(str(task["assessment_id"]))
         assessment = application.state.assessments.get((user.tenant_id, assessment_id), {})
         payload = assessment.get("payload", {})
