@@ -8,6 +8,8 @@ import jwt
 from fastapi import Depends, HTTPException, Request
 from pydantic import BaseModel
 
+from airm.core.config import get_settings
+
 Role = Literal["submitter", "reviewer", "auditor", "admin"]
 
 
@@ -34,6 +36,23 @@ def create_dev_token(
         "exp": int(time.time()) + expires_seconds,
     }
     return jwt.encode(claims, secret, algorithm="HS256")
+
+
+def create_dev_token_from_settings(
+    *,
+    subject: str,
+    tenant_id: UUID,
+    roles: Sequence[Role],
+) -> str:
+    secret = get_settings().jwt_secret.get_secret_value()
+    if not secret:
+        raise RuntimeError("JWT_SECRET must be set in the environment or .env file")
+    return create_dev_token(
+        subject=subject,
+        tenant_id=tenant_id,
+        roles=roles,
+        secret=secret,
+    )
 
 
 def verify_access_token(

@@ -6,21 +6,19 @@ from uuid import UUID
 import httpx
 import streamlit as st
 
-from airm.core.security import create_dev_token
+from airm.core.security import create_dev_token_from_settings
 
 API_URL = os.getenv("AIRM_API_URL", "http://127.0.0.1:8000")
-JWT_SECRET = os.getenv("JWT_SECRET", "dev-secret-key-at-least-32-characters")
 
 st.set_page_config(page_title="AIRM Copilot", layout="wide")
 st.sidebar.header("Demo login")
 subject = st.sidebar.text_input("Subject", "reviewer@demo.local")
 tenant_id = st.sidebar.text_input("Tenant UUID", str(UUID(int=1)))
 role = st.sidebar.selectbox("Role", ["submitter", "reviewer", "auditor"])
-token = create_dev_token(
+token = create_dev_token_from_settings(
     subject=subject,
     tenant_id=UUID(tenant_id),
     roles=[role],
-    secret=JWT_SECRET,
 )
 headers = {"Authorization": f"Bearer {token}"}
 
